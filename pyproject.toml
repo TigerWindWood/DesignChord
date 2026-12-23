@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "designchord"
-version = "0.1.0"
+version = "0.1.1"
 description = "Traceable protein design proposals and sample-level AlphaFold 3 validation"
 requires-python = ">=3.10"
 readme = "README.md"

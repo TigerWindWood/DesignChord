@@ -3,6 +3,12 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .venv/
+.conda/
+envs/
+wheelhouse/
+*.explicit
+*.local.sh
+*.whl
 dist/
 build/
 .DS_Store

@@ -1,0 +1,12 @@
+name: designchord
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python>=3.10,<3.13
+  - pip
+  - setuptools>=66
+  - wheel
+  - numpy>=1.23
+  - gemmi>=0.6.6
+  - zstandard>=0.21

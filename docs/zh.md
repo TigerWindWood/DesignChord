@@ -13,11 +13,15 @@ DesignChord 关注两个问题。不同设计模型能否提出同一条序列�
 ```bash
 git clone https://github.com/TigerWindWood/DesignChord.git
 cd DesignChord
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install .
+conda env create -p "$PWD/.conda" -f environment.yml
+conda activate "$PWD/.conda"
+python -m pip install --no-index --no-build-isolation --no-deps .
+python -m pip check
+designchord doctor
 designchord demo -o demo-run
 ```
+
+共享节点先查看已有软件模块。新环境只负责运行 DesignChord，其他模型可以保留自己的 Conda 环境。若网络受限，可[从现有 Conda 缓存建立独立环境](install.md#offline-conda-cache)。
 
 打开 `demo-run/run/report/index.html`。示例包含 5 条记录、3 个去重输入、1 个共有候选和 12 份模拟样本。全部坐标和分数均为演示数据，不涉及真实模型推理。
 
@@ -61,11 +65,15 @@ designchord collect -o runs/import --results /path/to/af3_outputs
 如果希望由 DesignChord 启动 AF3，可复制 [af3.json](../examples/af3.json) 到同一目录下的 `local.json`，填写解释器、程序、模型与数据库路径。普通序列默认使用 `msa_free`。需要搜索时设为 `search`。示例参数只用于说明格式。
 
 ```bash
+designchord doctor -c examples/local.json
+designchord doctor -c examples/local.json --af3-cpu-test runs/check-af3
 designchord prepare -c examples/local.json -o runs/batch
 designchord worker -o runs/batch --stage features
 designchord worker -o runs/batch --stage inference
 designchord collect -o runs/batch
 ```
+
+第一条命令只检查依赖、执行文件和目录。第二条会实际启动配置的 AF3 程序，处理六个残基的人工单链，核对生成的 JSON。它关闭推理，显式提供空 MSA 和模板，无法验证数据库搜索、模型权重和 GPU 推理。每次测试需要新的输出目录。
 
 不指定 `--job` 时串行处理全部任务。可按 `jobs.txt` 拆分任务，每个作业传入一个 `--job`，由本地调度器分配 CPU 和 GPU。特征阶段和推理阶段均完成后再汇总。已有有效输出会被复核并沿用。无效输出需加 `--retry`，新结果验证通过后才会归档旧结果。
 

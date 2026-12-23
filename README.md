@@ -31,11 +31,15 @@ Use Python 3.10 or newer on Linux or macOS. The example uses artificial coordina
 ```bash
 git clone https://github.com/TigerWindWood/DesignChord.git
 cd DesignChord
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install .
+conda env create -p "$PWD/.conda" -f environment.yml
+conda activate "$PWD/.conda"
+python -m pip install --no-index --no-build-isolation --no-deps .
+python -m pip check
+designchord doctor
 designchord demo -o demo-run
 ```
+
+See [installation and diagnostics](docs/install.md) for a shared Python, an offline Conda cache, a slow network, and a CPU check of an existing AF3 installation.
 
 Open [the generated report](#read-the-results) at `demo-run/run/report/index.html`. Five proposals collapse to three distinct inputs. Two methods proposed the same sequence, so one input is shared. The report accounts for all 12 synthetic samples.
 

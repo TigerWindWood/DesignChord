@@ -6,10 +6,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .demo import demo
-from .plan import prepare
-from .results import collect
-from .runner import worker
+from .doctor import diagnose
 
 
 def parser():
@@ -18,6 +15,14 @@ def parser():
     )
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
+    doctor = sub.add_parser("doctor", help="Check local dependencies and optional AF3 paths")
+    doctor.add_argument("-c", "--config", type=Path, help="Check a trusted AF3 configuration")
+    doctor.add_argument(
+        "--af3-cpu-test",
+        type=Path,
+        metavar="NEW_DIR",
+        help="Run the configured AF3 data stage on a tiny synthetic input with empty MSAs",
+    )
     for name, detail in (
         ("demo", "Exercise a synthetic offline example"),
         ("prepare", "Import or propose sequences and make an AF3 job plan"),
@@ -47,6 +52,15 @@ def parser():
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
+        if args.cmd == "doctor":
+            diagnose(args.config, args.af3_cpu_test)
+            return 0
+
+        from .demo import demo
+        from .plan import prepare
+        from .results import collect
+        from .runner import worker
+
         if args.cmd == "demo":
             print("Synthetic demonstration only. No model was run.")
             stats = demo(args.out)
@@ -71,7 +85,7 @@ def main(argv=None):
         report = args.out / ("run" if args.cmd == "demo" else "") / "report"
         print(f"Report: {report / 'index.html'}")
         return 0 if stats["complete"] == stats["jobs"] else 2
-    except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError, ImportError) as exc:
         print(f"DesignChord: {exc}", file=sys.stderr)
         return 1
 

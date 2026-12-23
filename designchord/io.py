@@ -122,11 +122,21 @@ def command(raw, base):
     return cmd
 
 
-def invoke(argv, cwd, log):
+def invoke(argv, cwd, log, *, env=None, timeout=None):
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("w", encoding="utf-8") as handle:
         try:
-            subprocess.run(argv, cwd=cwd, stdout=handle, stderr=subprocess.STDOUT, check=True)
+            subprocess.run(
+                argv,
+                cwd=cwd,
+                stdout=handle,
+                stderr=subprocess.STDOUT,
+                check=True,
+                env=env,
+                timeout=timeout,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError(f"{argv[0]} timed out after {timeout}s. See {log}") from exc
         except subprocess.CalledProcessError as exc:
             raise RuntimeError(f"{argv[0]} exited with status {exc.returncode}. See {log}") from exc
 
