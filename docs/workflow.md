@@ -138,4 +138,6 @@ To repeat the integration check, set `DC_TEST_BACKBONE` to a single-chain test P
 
 The CPU adapter was tested with Python 3.12, PyTorch 2.6.0 CPU, fair-esm 2.0.0, NumPy 1.26.4, SciPy 1.14.1, Biotite 0.41.2, torch-geometric 2.6.1 and torch-scatter 2.1.2. Use builds compatible with your platform and PyTorch version. Keep these optional packages out of the core environment. The adapter expects the fair-esm 2.0.0 sampling signature. Pin the interpreter, libraries, weights and device as well as the seed for reproducibility.
 
+Use a maintained PyTorch release when setting up a new environment. Some older installations expose only process-wide serialization helpers. On those builds the standalone adapter checks the original IF1 file's SHA-256 before loading it and restores the previous allowlist on exit. All paths use `weights_only=True`. If NumPy fails to import in the model process, check which interpreter and package directory it is using before changing any shared libraries.
+
 A small test may have no exact sequence matches. Inspect the per-method FASTA files and coverage before interpreting an empty intersection. Replicate seeds, related checkpoints and alternative conformers are not additional design methods. This example only prepares inputs. Add the AF3 settings from your own configuration for experimental use.
