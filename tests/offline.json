@@ -1,0 +1,4 @@
+{
+  "sources": [{"path":"../examples/proposals.tsv"}],
+  "af3": {"command":["python3","./fake_af3.py"], "mode":"search", "samples":2, "seeds":[7,23]}
+}

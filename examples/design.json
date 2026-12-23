@@ -1,0 +1,17 @@
+{
+  "design": {
+    "backbones": ["./backbone.pdb"],
+    "engines": [
+      {"name": "proteinmpnn", "command": ["${MPNN_PYTHON}", "${MPNN_ROOT}/protein_mpnn_run.py"], "count": 2},
+      {"name": "esm_if1", "command": ["${ESM_PYTHON}", "${ESM_ROOT}/examples/inverse_folding/sample_sequences.py"], "count": 2}
+    ]
+  },
+  "af3": {
+    "command": ["${AF3_PYTHON}", "${AF3_ROOT}/run_alphafold.py"],
+    "cwd": "${AF3_ROOT}",
+    "model_dir": "${AF3_MODELS}",
+    "mode": "msa_free",
+    "samples": 2,
+    "seeds": [7, 23]
+  }
+}

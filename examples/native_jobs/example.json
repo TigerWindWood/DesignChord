@@ -1,0 +1,10 @@
+{
+  "name": "example_pair",
+  "modelSeeds": [7, 23],
+  "dialect": "alphafold3",
+  "version": 1,
+  "sequences": [
+    {"protein": {"id": "A", "sequence": "ACDEFG", "unpairedMsa": "", "pairedMsa": "", "templates": []}},
+    {"protein": {"id": "B", "sequence": "GACDEF", "unpairedMsa": "", "pairedMsa": "", "templates": []}}
+  ]
+}

@@ -26,3 +26,4 @@ db/
 local*.json
 *.local.json
 *.log
+.ruff_cache/

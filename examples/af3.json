@@ -1,0 +1,14 @@
+{
+  "sources": [{"path": "proposals.tsv"}],
+  "min_methods": 2,
+  "af3": {
+    "command": ["${AF3_PYTHON}", "${AF3_ROOT}/run_alphafold.py"],
+    "cwd": "${AF3_ROOT}",
+    "model_dir": "${AF3_MODELS}",
+    "db_dir": "${AF3_DATABASES}",
+    "mode": "msa_free",
+    "seeds": [7, 23],
+    "samples": 2,
+    "version_tag": "replace-with-your-model-and-code-revision"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "sources": [{"path": "proposals.tsv"}],
+  "min_methods": 2,
+  "shared_only": true,
+  "af3": {"mode": "msa_free", "seeds": [7, 23], "samples": 2}
+}

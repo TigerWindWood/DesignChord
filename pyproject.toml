@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=66"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "designchord"
+version = "0.1.0"
+description = "Traceable protein design proposals and sample-level AlphaFold 3 validation"
+requires-python = ">=3.10"
+readme = "README.md"
+dependencies = ["numpy>=1.23", "gemmi>=0.6.6", "zstandard>=0.21"]
+
+[project.scripts]
+designchord = "designchord.__main__:main"
+
+[project.urls]
+Repository = "https://github.com/TigerWindWood/DesignChord"
+
+[tool.setuptools]
+packages = ["designchord"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
