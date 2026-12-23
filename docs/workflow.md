@@ -107,3 +107,35 @@ The collector checks chain IDs, sequences, finite coordinates and confidence fie
 Partial results remain in `report/samples.tsv`. Incomplete or inconsistent jobs have no reported winner, do not enter the shared set and are listed in `report/retry.txt`. Check `report/status.json` for the run counts and `synthetic` flag. The CLI exits with 0 on successful completion, 2 when collection found unfinished or invalid jobs, and 1 on execution or configuration failure.
 
 Keep the whole run directory private unless you have reviewed the data and absolute paths it contains.
+
+## Compare a prediction with an NMR ensemble
+
+After installing DesignChord, run [the comparison script](../scripts/compare_ensemble.py) from the checkout. Pass one multi-model PDB or mmCIF as the reference, followed by one or more single-model predictions with distinct filenames. This step reads coordinates only. It does not run AF3 or change the consensus.
+
+```bash
+python scripts/compare_ensemble.py --ensemble reference.pdb --out runs/comparison model1.cif model2.cif
+```
+
+All reference models must contain the same single protein chain, residue IDs, order and identities. Each prediction may have a different sequence, but needs the same number of residues in corresponding order. The script pairs Cα atoms by position and applies a separate rigid fit to each reference. Check residue correspondence before interpreting the values. It does not align sequences or fill gaps.
+
+Open `per_conformer.tsv` to see every distance in ångströms. In `summary.tsv`, `n` counts reference conformers, `nearest` is the one-based file position of the first closest conformer, and `min_A`, `median_A` and `max_A` describe the range and midpoint. Report the distribution alongside the distance to the original design backbone. Conformers from one NMR ensemble share experimental information.
+
+## Check both sequence engines on a CPU
+
+The [CPU example](../examples/design_cpu.json) runs ProteinMPNN and ESM-IF1 once on the same unmodified single-chain PDB. It uses a separate [IF1 command](../scripts/esm_if1_cpu.py) for the CPU implementation of fair-esm 2.0.0. The command loads an existing checkpoint and writes FASTA. It does not download weights or require a CUDA device. For a configuration copied into a different folder, update the relative script path.
+
+1. Put your own backbone next to the example as `backbone.pdb` or edit the path in a private copy. Use a single conformer per PDB, with a unique chain identifier and complete N, Cα and C coordinates.
+2. Point `MPNN_PYTHON` and `MPNN_ROOT` to your ProteinMPNN interpreter and checkout, including its standard weights. Set `ESM_PYTHON` and `ESM_IF1_CHECKPOINT` to the IF1 environment's Python and local `esm_if1_gvp4_t16_142M_UR50.pt`. Use absolute paths and only trusted checkpoints.
+3. Run the example in a new directory and check the two sequence records and their source backbones.
+
+```bash
+CUDA_VISIBLE_DEVICES="" designchord prepare -c examples/design_cpu.json -o runs/cpu
+cat runs/cpu/support.tsv
+cat runs/cpu/origins.tsv
+```
+
+To repeat the integration check, set `DC_TEST_BACKBONE` to a single-chain test PDB and set the four model environment variables above. Run `python -m unittest discover -s tests -p test_installed_models.py -v`. This optional test executes both programs and checks whether their outputs were counted correctly. The default test suite skips it unless you explicitly provide a backbone.
+
+The CPU adapter was tested with Python 3.12, PyTorch 2.6.0 CPU, fair-esm 2.0.0, NumPy 1.26.4, SciPy 1.14.1, Biotite 0.41.2, torch-geometric 2.6.1 and torch-scatter 2.1.2. Use builds compatible with your platform and PyTorch version. Keep these optional packages out of the core environment. The adapter expects the fair-esm 2.0.0 sampling signature. Pin the interpreter, libraries, weights and device as well as the seed for reproducibility.
+
+A small test may have no exact sequence matches. Inspect the per-method FASTA files and coverage before interpreting an empty intersection. Replicate seeds, related checkpoints and alternative conformers are not additional design methods. This example only prepares inputs. Add the AF3 settings from your own configuration for experimental use.

@@ -1,0 +1,29 @@
+{
+  "design": {
+    "backbones": [
+      "./backbone.pdb"
+    ],
+    "engines": [
+      {
+        "name": "proteinmpnn",
+        "command": [
+          "${MPNN_PYTHON}",
+          "${MPNN_ROOT}/protein_mpnn_run.py",
+          "--seed=7"
+        ],
+        "count": 1
+      },
+      {
+        "name": "esm_if1",
+        "command": [
+          "${ESM_PYTHON}",
+          "../scripts/esm_if1_cpu.py",
+          "--checkpoint",
+          "${ESM_IF1_CHECKPOINT}",
+          "--seed=7"
+        ],
+        "count": 1
+      }
+    ]
+  }
+}

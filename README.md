@@ -64,6 +64,7 @@ For plain sequences, agreement means **exact sequence identity** after removing 
 - [prepare.json](examples/prepare.json) retains every input. This is the default if `shared_only` is omitted.
 - [native.json](examples/native.json) imports existing protein-only AF3 JSON jobs. An unlabelled job contributes no design vote.
 - [design.json](examples/design.json) calls external single-chain design tools. Supply your own backbone and executable paths.
+- [design_cpu.json](examples/design_cpu.json) exercises both sequence models with [a local CPU checkpoint](docs/workflow.md#check-both-sequence-engines-on-a-cpu).
 - [af3.json](examples/af3.json) connects an existing local AF3 installation. Use a fresh output directory with each new configuration.
 
 ## Run or import AF3
@@ -100,6 +101,8 @@ nextflow run main.nf --out runs/smoke
 
 **Complete** means the expected files, identities and metrics passed the checks. **Shared** also requires enough design methods. Neither label establishes experimental folding, binding, stability or biological function. A candidate with low confidence or a clash can still be shared.
 
+For a single-chain NMR reference, [compare each prediction with the full ensemble](docs/workflow.md#compare-a-prediction-with-an-nmr-ensemble) to see how much the choice of conformer affects Cα RMSD.
+
 ## Scope and testing
 
 DesignChord orchestrates external programs. The optional design path covers unconditioned single-chain backbones and single-chain sequence proposals. Existing unmodified protein complexes can be imported for AF3 checks. The package contains no model code, weights, databases or private cluster configuration.
@@ -108,7 +111,7 @@ DesignChord orchestrates external programs. The optional design path covers unco
 python -m unittest discover -s tests -v
 ```
 
-Tests use synthetic coordinates and CLI fixtures. They check file formats, provenance, per-seed aggregation, reference alignment, errors and restart behavior. Real model runs require separate validation on the target installation.
+The default tests use synthetic coordinates and CLI fixtures. They check file formats, provenance, per-seed aggregation, reference alignment, errors and restart behavior. An [optional integration test](docs/workflow.md#check-both-sequence-engines-on-a-cpu) runs two installed sequence models. Check AF3 separately on the target installation.
 
 ## Acknowledgements
 

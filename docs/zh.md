@@ -53,6 +53,12 @@ cat runs/first/support.tsv
 
 配置中的相对路径以 JSON 配置文件所在目录为准。模型代码、权重与数据库由用户自行提供。请将本地路径放在 `local.json` 等独立文件中。不要公开包含个人数据、运行路径或参数的运行目录。
 
+## 在 CPU 上核对两个模型
+
+[双模型示例](../examples/design_cpu.json) 使用同一份单链 PDB，分别从 ProteinMPNN 和 ESM-IF1 采样一次。后者使用本地权重和 fair-esm 2.0.0 的 CPU 接口。[运行说明](workflow.md#check-both-sequence-engines-on-a-cpu) 列出了实际测试的软件版本和环境变量。该示例只准备输入，不会自动启动 AF3。
+
+对 NMR 结构，请先分离各构象。相同方法在不同构象上得到的相同序列仍然只有一票。跨机器比较时应记录权重、解释器、依赖版本和设备，单独固定随机种子无法保证逐字符复现。
+
 ## 调度与续跑
 
 若使用独立调度系统，把准备好的 `inputs/` 交给现有 AF3 程序，保留任务名、种子和样本编号。AF3 原生输入沿用其中的 `modelSeeds`。配置中的 `af3.samples` 指**每个 seed 的样本数**，必须与实际运行一致。对于已有 MSA 和模板的原生输入，程序会跳过特征搜索。
@@ -103,3 +109,13 @@ nextflow run main.nf --out runs/smoke
 pTM、ipTM 和 Cα pLDDT 先在各个 seed 内取中位数，再跨 seed 取中位数。单体的 ipTM 留空。结构叠合要求参考与预测长度一致、残基顺序一一对应，不做缺口补齐。相同预测可以分别关联多个参考骨架。
 
 `shared` 表示方法共同提出且结果完整。它本身没有设置置信度或 RMSD 门槛，也不能证明存在结合、具有功能或实验条件下能够正确折叠。外部导入的预测若缺少运行记录，程序无法确认其模型版本、权重及特征来源。
+
+## 与整组 NMR 构象比较
+
+若参考结构含多个构象，可以在安装 DesignChord 后，从仓库根目录运行下面的命令。参考文件应保留全部构象，各预测文件各含一个模型，文件名互不重复。输出目录需要是新目录。
+
+```bash
+python scripts/compare_ensemble.py --ensemble reference.pdb --out runs/comparison model1.cif model2.cif
+```
+
+脚本按残基顺序逐个叠合单链结构。预测与参考的序列可以不同，长度和位置需要一一对应。参考文件的各构象须保持链名、残基编号、顺序和种类一致。逐构象 RMSD 写入 `per_conformer.tsv`，单位为 Å。`summary.tsv` 给出最小值、中位数、最大值和最近构象在文件中的序号，从 1 开始。建议同时保留设计时所用构象的 RMSD。同一组 NMR 构象不增加独立设计方法数。
