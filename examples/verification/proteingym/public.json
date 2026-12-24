@@ -1,0 +1,45 @@
+{
+  "name": "ProteinGym | published assay statistics",
+  "version": 1,
+  "source": "OATML-Markslab/ProteinGym, revision 144fe22b07dfaeec2b366f2346203a9838a55b4c",
+  "rows": "public_records.tsv",
+  "reference": "public_reference.tsv",
+  "group": [
+    "series"
+  ],
+  "identity": [
+    "category",
+    "unit",
+    "observation"
+  ],
+  "metrics": {
+    "rho": [
+      -1,
+      1
+    ]
+  },
+  "levels": [
+    [
+      "observation"
+    ],
+    [
+      "unit"
+    ],
+    [
+      "category"
+    ]
+  ],
+  "statistics": [
+    "mean",
+    "mean",
+    "mean"
+  ],
+  "expected_rows": 21049,
+  "per_group": 217,
+  "missing": "report",
+  "tolerance": 0.00050001,
+  "sha256": {
+    "rows": "a8c3eb1baa260ba0fc35402df0a4db6a87682d9971fddced1a5db1e127eeee1d",
+    "reference": "468cf47b79d063d034e462ed86c7276a04140fd57228e72948e3330b2ca38d63"
+  }
+}

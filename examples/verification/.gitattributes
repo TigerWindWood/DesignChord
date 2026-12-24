@@ -1,4 +1,6 @@
 # Preserve byte-level checksums on every checkout.
 * text eol=lf
-# A final empty TSV column is a missing value.
+# A final empty TSV column is a missing value. Preserve the upstream license verbatim.
 checks/times.tsv whitespace=-blank-at-eol
+proteingym/public_records.tsv whitespace=-blank-at-eol
+proteingym/ProteinGym_LICENSE.txt whitespace=-blank-at-eof
