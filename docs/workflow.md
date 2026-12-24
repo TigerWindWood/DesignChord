@@ -190,11 +190,13 @@ Supply a UTF-8, tab-delimited file with the following eight columns. Column orde
 | `job` | Exact input identifier from `jobs.tsv`. An input can represent several sequence proposals. |
 | `property` | One of `solubility`, `soluble_expression`, `aggregation`, `thermal_stability` or `oligomeric_state`. |
 | `evidence` | `measured` for an experimental observation or `predicted` for a previously computed estimate. |
-| `value` | A finite number or a text label for a categorical result. Omit the entire row for an unavailable observation. |
+| `value` | A finite number, a one-sided bound with a leading `<`, `>`, `≤` or `≥`, or a text label for a categorical result. Omit the entire row for an unavailable observation. |
 | `unit` | Reported physical unit, `score` for a model-specific scale or `category` for a text label. |
 | `context` | Experimental conditions, expression system or the scope of a prediction. Identify the construct or chain if the input contains multiple components. |
 | `source` | Traceable assay record, publication reference or model name and version. |
 | `replicate` | Identifier for a distinct observation within a given input, property, evidence type, context and source. |
+
+An assay that reports an aggregation onset above the upper limit of 90 °C contributes one observation with value `>90` and unit `°C`. The inequality is preserved. The observation contributes to coverage, but its exact onset temperature remains unknown.
 
 The importer rejects unknown inputs, duplicate observation identifiers and incomplete records before replacing the previous report. Keep the source file outside the report directory. Supply it on each collection that should include these observations. Collecting without the option clears earlier annotations from the regenerated report and leaves the original source file intact.
 

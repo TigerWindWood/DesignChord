@@ -70,6 +70,18 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate observation"):
             self.read(self.row, dict(self.row, value="9", unit="other"))
 
+    def test_censored_values_preserve_direction_and_scale(self):
+        for value in (">90", "<0.4", "≥12", "≤1"):
+            with self.subTest(value=value):
+                rows, stats = self.read(
+                    dict(self.row, property="aggregation", value=value, unit="°C")
+                )
+                self.assertEqual(rows[0]["value"], value)
+                self.assertEqual(stats["records"], 1)
+        for value in (">", "<<4", ">NaN", "<inf", "<script>", ">90 °C"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.read(dict(self.row, value=value))
+
     def test_invalid_record(self):
         for changes in (
             {"job": "missing"},
