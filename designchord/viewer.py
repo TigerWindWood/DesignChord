@@ -2,8 +2,37 @@
 
 from html import escape
 
+from .biophysics import PROPERTIES
 from .io import writing
 from .plan import sampling_summary
+
+
+def _biophysics(f, evidence):
+    f.write("<h2>Biophysical evidence</h2>")
+    if not evidence["records"]:
+        f.write(
+            "<p>No biophysical observations were supplied. Agreement with the target backbone "
+            "alone cannot establish solubility, soluble expression or stability.</p>"
+        )
+    else:
+        f.write(
+            "<p>Each input contributes once per property, regardless of the number of "
+            "replicates. An input with both types of evidence may have been assessed under "
+            "different conditions. Unreported properties have no recorded outcome.</p>"
+            '<div class="sheet"><table><thead><tr><th>Property</th><th>Measured only</th>'
+            "<th>Predicted only</th><th>Both</th><th>Unreported</th><th>All inputs</th>"
+            "</tr></thead><tbody>"
+        )
+        for row in evidence["coverage"]:
+            f.write(f"<tr><td>{escape(PROPERTIES[row['property']])}</td>")
+            for col in ("measured_only", "predicted_only", "both", "unreported", "inputs"):
+                f.write(f"<td>{row[col]}</td>")
+            f.write("</tr>")
+        f.write("</tbody></table></div>")
+    f.write(
+        '<nav><a href="biophysics.tsv">biophysics.tsv</a>'
+        '<a href="biophysics_coverage.tsv">biophysics_coverage.tsv</a></nav>'
+    )
 
 
 def render(dest, rows, stats, plan):
@@ -91,8 +120,10 @@ aside{margin-top:28px;padding:14px;background:#fff2d8;color:#6f4000;border-radiu
             "retry.txt",
         ]:
             f.write(f'<a href="{name}">{name}</a>')
+        f.write("</nav>")
+        _biophysics(f, stats["biophysics"])
         f.write(
-            "</nav><h2>Interpretation</h2>"
+            "<h2>Interpretation</h2>"
             "<p><strong>Prediction confidence.</strong> The reported pTM, ipTM and Cα pLDDT values are the medians "
             "of the per-seed medians. Cα pLDDT is averaged over residues within each structure "
             "before aggregation. The clash fraction is the proportion of samples flagged by AlphaFold 3. "

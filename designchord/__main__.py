@@ -86,6 +86,12 @@ def parser():
                 help="Preserve the previous output when a new result passes validation",
             )
         if name == "collect":
+            cmd.add_argument(
+                "--biophysics",
+                type=Path,
+                metavar="TSV",
+                help="Report existing measurements and predictions of biophysical properties",
+            )
             mode = cmd.add_mutually_exclusive_group()
             mode.add_argument(
                 "--results",
@@ -129,6 +135,8 @@ def main(argv=None):
         if args.cmd == "collect" and (
             args.verification_config or args.verification_input or args.strict_evidence
         ):
+            if args.biophysics is not None:
+                cli.error("--biophysics applies to structural reports only")
             if not (args.verification_config and args.verification_input):
                 cli.error(
                     "Verification requires both --verification-config and --verification-input"
@@ -168,7 +176,11 @@ def main(argv=None):
                 return 0
             if args.cmd == "run":
                 worker(args.out)
-            stats = collect(args.out, getattr(args, "results", None))
+            stats = collect(
+                args.out,
+                getattr(args, "results", None),
+                biophysics=getattr(args, "biophysics", None),
+            )
         print(json.dumps(stats, indent=2))
         report = args.out / ("run" if args.cmd == "demo" else "") / "report"
         print(f"Report: {report / 'index.html'}")

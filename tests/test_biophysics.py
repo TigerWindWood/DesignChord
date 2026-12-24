@@ -101,3 +101,79 @@ class EvidenceTests(unittest.TestCase):
             writer.writerow(self.row)
         rows, _ = biophysical_evidence(self.file, self.jobs)
         self.assertEqual(rows, [self.row])
+
+
+class BiophysicalReportTests(unittest.TestCase):
+    def setUp(self):
+        from designchord.demo import demo
+        from designchord.io import read_json
+
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.file = self.root / "external.tsv"
+        demo(self.root / "demo")
+        self.run = self.root / "demo/run"
+        self.report = self.run / "report"
+        self.row = dict(
+            job=next(iter(read_json(self.run / "plan.json")["jobs"])),
+            property="solubility",
+            evidence="measured",
+            value="low",
+            unit="category",
+            context="synthetic",
+            source="fixture",
+            replicate="first",
+        )
+
+    def report_files(self):
+        return {p.name: p.read_bytes() for p in self.report.iterdir() if p.is_file()}
+
+    def test_collect_preserves_structural_results_and_clears_stale_evidence(self):
+        from designchord.io import read_json
+        from designchord.results import collect
+
+        before = self.report_files()
+        self.assertIn(b"No biophysical observations", before["index.html"])
+        table(self.file, COLUMNS, [self.row])
+        stats = collect(self.run, biophysics=self.file)
+        annotated = self.report_files()
+        self.assertEqual(stats["biophysics"]["records"], 1)
+        self.assertIn(b"Measured only", annotated["index.html"])
+        self.assertIn(b"Solubility", annotated["index.html"])
+        self.assertEqual(stats, read_json(self.report / "status.json"))
+        self.assertIn(b"solubility\t3\t1\t0\t0\t2\n", annotated["biophysics_coverage.tsv"])
+        for name in ("samples.tsv", "origins.tsv", "candidates.tsv", "shared.fasta", "retry.txt"):
+            self.assertEqual(annotated[name], before[name])
+        collect(self.run)
+        self.assertEqual(self.report_files(), before)
+
+    def test_invalid_annotation_leaves_previous_report_untouched(self):
+        from designchord.results import collect
+
+        table(self.file, COLUMNS, [self.row])
+        collect(self.run, biophysics=self.file)
+        before = self.report_files()
+        table(self.file, COLUMNS, [dict(self.row, job="absent")])
+        with self.assertRaisesRegex(ValueError, "Unknown job"):
+            collect(self.run, biophysics=self.file)
+        with self.assertRaisesRegex(ValueError, "outside"):
+            collect(self.run, biophysics=self.report / "biophysics.tsv")
+        self.assertEqual(self.report_files(), before)
+
+    def test_cli_reads_archived_records_without_invoking_models(self):
+        import contextlib
+        import io
+        from unittest.mock import patch
+
+        from designchord.__main__ import main
+
+        table(self.file, COLUMNS, [dict(self.row, context="<text>")])
+        args = ["collect", "-o", str(self.run), "--biophysics", str(self.file)]
+        with contextlib.redirect_stdout(io.StringIO()), patch("subprocess.run") as launch:
+            self.assertEqual(main(args + ["--results", str(self.run / "af3")]), 0)
+            launch.assert_not_called()
+        self.assertNotIn("<text>", (self.report / "index.html").read_text())
+        self.assertIn("<text>", (self.report / "biophysics.tsv").read_text())
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            main(args + ["--verification-config", "config", "--verification-input", "data"])

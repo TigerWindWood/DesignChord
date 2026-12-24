@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .biophysics import COLUMNS, COVERAGE, biophysical_evidence
 from .io import check, digest, lock, read_json, save, table, writing
 from .plan import load_plan, validate_input
 from .structure import contents, inspect, one_chain, rmsd
@@ -212,12 +213,18 @@ def summarize(job, rows, extra, threshold):
     return res
 
 
-def collect(out, results=None):
+def collect(out, results=None, *, biophysics=None):
     out = Path(out).resolve()
     root = Path(results).resolve() if results else out / "af3"
     plan = load_plan(out)
     with lock(out / ".collect.lock"):
         dest = out / "report"
+        if biophysics is not None:
+            check(
+                not Path(biophysics).resolve().is_relative_to(dest.resolve()),
+                "Keep the biophysical source table outside the report directory",
+            )
+        records, evidence = biophysical_evidence(biophysics, plan["jobs"])
         dest.mkdir(exist_ok=True)
         marker = dest / "status.json"
         marker.unlink(missing_ok=True)
@@ -311,8 +318,11 @@ def collect(out, results=None):
             for r in summaries:
                 if r["status"] != "complete":
                     f.write(r["job"] + "\n")
+        table(dest / "biophysics.tsv", COLUMNS, records)
+        table(dest / "biophysics_coverage.tsv", COVERAGE, evidence["coverage"])
         stats = dict(
             plan_id=plan["plan_id"],
+            biophysics=evidence,
             jobs=len(summaries),
             origins=len(plan["origins"]),
             synthetic=synthetic,
