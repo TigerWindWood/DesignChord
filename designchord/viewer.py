@@ -39,7 +39,7 @@ aside{margin-top:28px;padding:14px;background:#fff2d8;color:#6f4000;border-radiu
                 "<aside>No inputs met the specified threshold for method overlap. The prediction set is empty.</aside>"
             )
         f.write(
-            "<p>Each row represents a distinct AlphaFold 3 (AF3) input. A candidate qualifies "
+            "<p>Each row represents a distinct input for structure prediction. A candidate qualifies "
             "as shared when all expected samples pass validation and the number of contributing "
             f"methods meets the specified threshold ({plan['min_methods']}). "
             "Replicate proposals from the same method count once.</p><section>"
@@ -92,7 +92,7 @@ aside{margin-top:28px;padding:14px;background:#fff2d8;color:#6f4000;border-radiu
             "</nav><h2>Interpretation</h2>"
             "<p><strong>Prediction confidence.</strong> The reported pTM, ipTM and Cα pLDDT values are the medians "
             "of the per-seed medians. Cα pLDDT is averaged over residues within each structure "
-            "before aggregation. The clash fraction is the proportion of samples flagged by AF3. "
+            "before aggregation. The clash fraction is the proportion of samples flagged by AlphaFold 3. "
             "A dash indicates an unavailable or inapplicable value.</p>"
             "<p><strong>Backbone recovery.</strong> For inputs with a reference structure, "
             '<a href="recovery.tsv">recovery.tsv</a> reports Cα RMSD (Å) after superposition '

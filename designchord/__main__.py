@@ -12,13 +12,13 @@ from .doctor import diagnose
 def parser():
     p = argparse.ArgumentParser(
         prog="designchord",
-        description="Multi-model protein sequence design and structure-based validation with AlphaFold 3 (AF3).",
+        description="Multi-model protein sequence design and validation through structure prediction.",
     )
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True, title="Commands", metavar="COMMAND")
     doctor = sub.add_parser(
         "doctor",
-        help="Check software dependencies and AF3 installation paths",
+        help="Check software dependencies and installation paths",
         description="Check the local environment and, if configured, the AF3 installation.",
     )
     doctor.add_argument(
@@ -55,10 +55,10 @@ def parser():
     verify.add_argument("--strict-evidence", action="store_true", help=strict_help)
     for name, detail in (
         ("demo", "Generate an example report from synthetic data"),
-        ("prepare", "Record sequence provenance and prepare AF3 inputs"),
+        ("prepare", "Record sequence provenance and prepare structure prediction inputs"),
         ("worker", "Process one or more jobs from an existing run"),
         ("collect", "Check sample coverage and summarize structural predictions"),
-        ("run", "Run the complete analysis with a local AF3 installation"),
+        ("run", "Run the complete analysis, including local structure prediction"),
     ):
         cmd = sub.add_parser(name, help=detail, description=detail + ".")
         cmd.add_argument("-o", "--out", required=True, type=Path, help="Run directory")

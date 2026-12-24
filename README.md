@@ -1,10 +1,10 @@
 # DesignChord
 
-**Multi-model protein sequence design and structure-based validation**
+**Multi-model protein sequence design and validation through structure prediction**
 
-DesignChord integrates multiple protein sequence design models with AlphaFold 3 (AF3) to assess how closely predicted structures reproduce a target backbone. Each sequence remains linked to the method that generated it and, where available, to its reference structure.
+DesignChord uses multiple models to design protein sequences for a target backbone. It evaluates each design by comparing its predicted structure with the target.
 
-The analysis distinguishes **sequence overlap** among design methods from **backbone recovery** for an individual sequence. If ProteinMPNN and ESM-IF1 propose the same sequence under identical prediction conditions, DesignChord retains both source records and evaluates a single AF3 input. Each reference structure receives a separate comparison.
+Two complementary measures describe the results. **Sequence overlap** counts the distinct models that propose the same sequence under a common prediction context. **Backbone recovery** measures how closely a predicted structure matches its reference. DesignChord retains the source of every proposal, so sequences shared by several models can be evaluated once under identical prediction conditions and compared with each reference separately.
 
 [Installation](docs/install.md) · [Methods and configuration](docs/workflow.md) · [Example inputs](examples/) · [Reproducibility](docs/verification.md)
 
@@ -12,20 +12,16 @@ The analysis distinguishes **sequence overlap** among design methods from **back
 
 ```mermaid
 flowchart TD
-  R[RFdiffusion] --> B[Single-chain backbone]
-  P[Reference PDB] --> B
-  B --> M[ProteinMPNN]
-  B --> E[ESM-IF1]
-  M --> S[Sequence provenance and overlap]
-  E --> S
-  I[FASTA or table] --> S
+  B[Target backbones] --> D[Sequence design with multiple models]
+  D --> S[Sequence provenance and overlap]
+  I[Imported sequence proposals] --> S
   S --> F[Distinct prediction inputs]
-  J[AF3 input files] --> F
-  F --> A[AlphaFold 3]
-  X[Existing AF3 outputs] --> C[Sample-level assessment]
-  A --> C
-  F --> C
-  C --> O[Structural metrics and provenance]
+  F --> A[Structure prediction]
+  A --> C[Structural assessment]
+  X[Previously predicted structures] --> C
+  B --> R[Backbone recovery]
+  C --> R
+  C --> P[Prediction confidence]
 ```
 
 | Quantity | Definition | Interpretation |
@@ -51,7 +47,7 @@ designchord doctor
 designchord demo -o demo-run
 ```
 
-The [installation guide](docs/install.md) covers virtual environments, offline installation and diagnostics for an existing AF3 installation.
+The [installation guide](docs/install.md) covers virtual environments, offline installation and diagnostic checks for external software.
 
 The example contains five sequence proposals corresponding to three distinct prediction inputs. Two methods propose the same sequence for one input. The HTML report at `demo-run/run/report/index.html` summarizes all 12 synthetic samples.
 
@@ -64,17 +60,19 @@ cat runs/first/support.tsv
 
 The [example table](examples/proposals.tsv) associates each `sequence` with a design `method` and record `id`. The optional `reference` column identifies the corresponding PDB or mmCIF structure.
 
-For sequence-only inputs, an exact match requires identical sequences after case and whitespace normalization. For native AF3 inputs, the prediction context must also match. Each design method contributes at most once per input, regardless of the number of replicates or prediction seeds.
+For sequence-only inputs, an exact match requires identical sequences after case and whitespace normalization. For imported prediction inputs, the prediction context must also match. Each design method contributes at most once per input, regardless of the number of replicates or prediction seeds.
 
 | Source records for an identical input | Distinct methods | Meets the default threshold |
 | --- | ---: | --- |
 | Three replicates from one design model | 1 | No |
 | Two replicates from one model and one from a second model | 2 | Yes |
-| One sequence evaluated across multiple AF3 seeds | 1 | No |
+| One sequence evaluated across multiple random seeds | 1 | No |
 
 The method count describes overlap in the sampled sequences. Related models may share biases, and an empty intersection does not imply poor backbone recovery.
 
 ### Example configurations
+
+The current implementation uses AlphaFold 3 (AF3) for structure prediction. The examples below cover both local prediction and the analysis of externally generated structures.
 
 | Configuration | Scope |
 | --- | --- |
