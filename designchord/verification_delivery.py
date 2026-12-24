@@ -1,4 +1,4 @@
-"""Versioned evidence delivery shared by the verify and collect commands."""
+"""Generate versioned reports for the verification of archived observations."""
 
 import csv
 import json
@@ -90,34 +90,47 @@ def render(folder, cfg, audit):
     n = audit["counts"]
     task = cfg["task"]
     lines = [
-        f"# Verification of {task['id']} {task['version']}",
+        f"# Verification report · {task['id']}",
         "",
-        f"**{audit['status']}** · {audit['errors']} errors · {audit['warnings']} warnings",
+        f"**{audit['status']}** · Task version {task['version']} · "
+        f"Errors {audit['errors']} · Warnings {audit['warnings']}",
+        "",
+        "## Objective",
         "",
         task["definition"],
         "",
-        "## Coverage",
+        "## Data coverage",
         "",
-        f"{n['candidates']} candidates, {n['origins']} origins and {n['design_outputs']} archived outputs.",
-        f"Of {n['observation_rows']} input rows, {n['unique_observations']} have distinct keys. "
-        f"The task planned {n['planned']} keys. Duplicate rows total {n['duplicate_observations']}.",
+        "| Record | Count |",
+        "|---|---:|",
+        f"| Registered entities | {n['candidates']} |",
+        f"| Source records | {n['origins']} |",
+        f"| Records in designated output tables | {n['design_outputs']} |",
+        f"| Expected observations | {n['planned']} |",
+        f"| Observation rows read | {n['observation_rows']} |",
+        f"| Distinct observation keys | {n['unique_observations']} |",
+        f"| Duplicate rows | {n['duplicate_observations']} |",
         "",
-        "| Kind | Record type | Axes | Distinct keys |",
+        "| Observation type | Data source | Identifying fields | Distinct keys |",
         "|---|---|---|---:|",
     ]
     for kind, spec in cfg["kinds"].items():
-        levels = ", ".join(f"{k} ({v})" for k, v in spec["axes"].items())
+        levels = ", ".join(f"`{k}` ({v})" for k, v in spec["axes"].items())
         lines.append(
-            f"| {kind} | {spec.get('category', 'unspecified')} | {levels} | "
+            f"| `{kind}` | {spec.get('category', 'Unspecified')} | {levels} | "
             f"{n['by_kind'].get(kind, 0)} |"
         )
     for ledger in audit["records"].get("validation_ledgers", []):
+        relation = (
+            "separate record" if ledger["evidence_class"] == "separate_record" else "same source"
+        )
         lines.extend(
             [
                 "",
-                f"`{ledger['file']}` matched {ledger['linked_rows']} of "
-                f"{ledger['scoped_keys']} planned keys ({ledger['evidence_class']}). "
-                f"{ledger['relationship']}",
+                f"**Review table** · `{ledger['file']}` ({relation})",
+                "",
+                f"The verifier matched {ledger['linked_rows']} of the {ledger['scoped_keys']} "
+                f"expected observations. {ledger['relationship']}",
             ]
         )
     lines.extend(
@@ -125,43 +138,58 @@ def render(folder, cfg, audit):
             "",
             "## Numerical comparisons",
             "",
-            "Signed differences use stored minus recomputed values. For a review ledger the "
-            "difference is its recorded value minus the original observation.",
+            "For each summary, the signed difference is the archived value minus the recalculated "
+            "value. For a review table, it is the review value minus the original observation.",
             "",
-            "| File | Metric | Compared | Outside tolerance | Largest absolute difference | Unit |",
-            "|---|---|---:|---:|---:|---|",
         ]
     )
-    for item in audit["comparison_summary"]:
-        lines.append(
-            f"| {item['file']} | {item['metric']} | {item['count']} | {item['failed']} | "
-            f"{item['max_abs_delta']} | {item['unit']} |"
+    if audit["comparison_summary"]:
+        lines.extend(
+            [
+                "| Source | Metric | Comparisons | Outside tolerance | Maximum absolute difference | Unit |",
+                "|---|---|---:|---:|---:|---|",
+            ]
         )
+        for item in audit["comparison_summary"]:
+            lines.append(
+                f"| `{item['file']}` | {item['metric']} | {item['count']} | {item['failed']} | "
+                f"{item['max_abs_delta']} | {item['unit']} |"
+            )
+    else:
+        lines.append("No numerical comparisons were available for this analysis.")
     if audit["issues"]:
         lines.extend(
-            ["", "## Diagnostics", "", "See [issues.tsv](issues.tsv) for every affected key.", ""]
+            [
+                "",
+                "## Discrepancies and limitations",
+                "",
+                ("The first 20 entries are shown below. " if len(audit["issues"]) > 20 else "")
+                + "The [diagnostic table](issues.tsv) identifies all affected records.",
+                "",
+            ]
         )
         for issue in audit["issues"][:20]:
             loc = issue["file"]
+            label = issue["severity"].capitalize()
             if issue["code"] == "evidence_unavailable":
                 lines.append(
-                    f"- **{issue['severity']}** Missing {issue['field']} "
-                    f"(`{loc}`). {issue['actual']}"
+                    f"- **{label}** · {issue['field']} (`{loc}`) was unavailable. {issue['actual']}"
                 )
                 continue
             if issue["row"] is not None:
-                loc += f" line {issue['row']}"
+                loc += f", row {issue['row']}"
+            observed = "no value" if issue["actual"] is None else f"`{issue['actual']}`"
             lines.append(
-                f"- **{issue['severity']}** `{issue['code']}` in `{loc}` "
-                f"({issue['field']}). Expected `{issue['expected']}`, got `{issue['actual']}`."
+                f"- **{label}** · `{issue['code']}` in `{loc}` "
+                f"({issue['field']}). Expected `{issue['expected']}` and observed {observed}."
             )
     lines.extend(
         [
             "",
             "## Interpretation",
             "",
-            "This audit checks archived records and declared file hashes. It runs no models "
-            "and cannot establish experimental validity or independence.",
+            "The analysis assesses the consistency of archived records and any specified file "
+            "checksums. It does not rerun models or establish experimental validity or independence.",
             "",
         ]
     )
@@ -169,13 +197,11 @@ def render(folder, cfg, audit):
     lines.extend(
         [
             "",
-            "## Files",
+            "## Supporting records",
             "",
-            "See [summary.tsv](summary.tsv) for recomputed values, "
-            "[comparisons.tsv](comparisons.tsv) for tolerances and differences, and "
-            "[observations.tsv](observations.tsv) for source rows. "
-            "[audit.json](audit.json) records coverage and checksums. "
-            "[task.json](task.json) preserves the task definition.",
+            "[Recalculated summaries](summary.tsv) · [Individual comparisons](comparisons.tsv) · "
+            "[Source observations](observations.tsv) · [Audit record](audit.json) · "
+            "[Task specification](task.json) · [Checksums](SHA256SUMS)",
         ]
     )
     with writing(folder / "report.md") as out:

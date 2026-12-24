@@ -13,7 +13,7 @@ def render(dest, rows, stats, plan):
     with writing(dest / "index.html") as f:
         f.write("""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DesignChord · Run report</title><style>
+<title>DesignChord · Structural assessment</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:#132f3c;font:15px/1.55 system-ui,sans-serif}
 main{max-width:1200px;margin:auto;padding:40px 4vw}header{display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;letter-spacing:-.6px}
@@ -31,36 +31,38 @@ aside{margin-top:28px;padding:14px;background:#fff2d8;color:#6f4000;border-radiu
         f.write(f"<code>RUN &nbsp;{plan['plan_id'][:12]}</code></header>")
         if demo:
             f.write(
-                "<aside>Synthetic demo data present. Do not use these values as scientific results.</aside>"
+                "<aside>Synthetic demonstration data. These values illustrate the report format and have no biological interpretation.</aside>"
             )
-        f.write("<h1>AlphaFold 3 validation</h1>")
+        f.write("<h1>Structural assessment of protein designs</h1>")
         if not rows:
             f.write(
-                "<aside>No inputs met the method threshold. No predictions were requested.</aside>"
+                "<aside>No inputs met the specified threshold for method overlap. The prediction set is empty.</aside>"
             )
         f.write(
-            f"<p>Shared candidates have complete sample coverage and at least {plan['min_methods']} "
-            "distinct proposal methods. Each method counts once per input.</p><section>"
+            "<p>Each row represents a distinct AlphaFold 3 (AF3) input. A candidate qualifies "
+            "as shared when all expected samples pass validation and the number of contributing "
+            f"methods meets the specified threshold ({plan['min_methods']}). "
+            "Replicate proposals from the same method count once.</p><section>"
         )
         for label, v in [
-            ("Proposals", plan["proposals"]),
-            ("Planned inputs", f"{stats['jobs']} / {plan['distinct_inputs']}"),
-            ("Valid samples", f"{stats['samples_valid']} / {stats['samples_expected']}"),
-            ("Complete inputs", stats["complete"]),
+            ("Sequence proposals", plan["proposals"]),
+            ("Selected / distinct inputs", f"{stats['jobs']} / {plan['distinct_inputs']}"),
+            ("Valid / expected samples", f"{stats['samples_valid']} / {stats['samples_expected']}"),
+            ("Complete results", stats["complete"]),
             ("Shared candidates", stats["shared"]),
         ]:
             f.write(f"<article>{label}<b>{v}</b></article>")
         f.write('</section><div class="sheet"><table><thead><tr>')
         for col in [
             "Job",
-            "Methods",
+            "Design methods",
             "Status",
             "Samples",
             "Shared",
-            "pTM",
-            "ipTM",
-            "CA pLDDT",
-            "Clashes",
+            "Median pTM",
+            "Median ipTM",
+            "Median Cα pLDDT",
+            "Clash fraction",
         ]:
             f.write(f"<th>{col}</th>")
         f.write("</tr></thead><tbody>")
@@ -69,8 +71,8 @@ aside{margin-top:28px;padding:14px;background:#fff2d8;color:#6f4000;border-radiu
             color = "ok" if ok else "warn"
             f.write(
                 f"<tr><td><code>{escape(row['job'])}</code></td><td>{escape(row['methods'])}</td>"
-                f"<td class='{color}'>{row['status']}</td><td>{row['valid']} / {row['expected']}</td>"
-                f"<td>{'yes' if row['shared'] and ok else '—'}</td>"
+                f"<td class='{color}'>{row['status'].capitalize()}</td><td>{row['valid']} / {row['expected']}</td>"
+                f"<td>{'Yes' if row['shared'] and ok else ('No' if ok else '—')}</td>"
             )
             for col in ["median_ptm", "median_iptm", "median_ca_plddt", "clash_fraction"]:
                 f.write(f"<td>{value(row.get(col))}</td>")
@@ -87,8 +89,17 @@ aside{margin-top:28px;padding:14px;background:#fff2d8;color:#6f4000;border-radiu
         ]:
             f.write(f'<a href="{name}">{name}</a>')
         f.write(
-            "</nav><p>Scores are medians of per-seed medians. Clashes are the fraction of "
-            "samples flagged by AF3. A dash denotes a missing or inapplicable value.</p>"
-            "<p>Method agreement and confidence do not establish binding or biological function.</p>"
+            "</nav><h2>Interpretation</h2>"
+            "<p><strong>Prediction confidence.</strong> The reported pTM, ipTM and Cα pLDDT values are the medians "
+            "of the per-seed medians. Cα pLDDT is averaged over residues within each structure "
+            "before aggregation. The clash fraction is the proportion of samples flagged by AF3. "
+            "A dash indicates an unavailable or inapplicable value.</p>"
+            "<p><strong>Backbone recovery.</strong> For inputs with a reference structure, "
+            '<a href="recovery.tsv">recovery.tsv</a> reports Cα RMSD (Å) after superposition '
+            'for each sample. <a href="origins.tsv">origins.tsv</a> summarizes these deviations '
+            "separately for each proposal and reference.</p>"
+            "<p><strong>Scope.</strong> Method overlap describes agreement on sequence identity. "
+            "Confidence scores and Cα RMSD characterize the predicted structures. "
+            "Folding, binding and biological activity require experimental assessment.</p>"
             "</main></body></html>"
         )
