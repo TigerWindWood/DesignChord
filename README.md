@@ -8,6 +8,17 @@ Two complementary measures describe the results. **Sequence overlap** counts the
 
 [Installation](docs/install.md) · [Methods and configuration](docs/workflow.md) · [Example inputs](examples/) · [Reproducibility](docs/verification.md)
 
+## Evaluating previously recorded results
+
+The [retrospective assessment](docs/assessment.md) compares masked forecasts with matched observations across five endpoints. The first example uses synthetic values. The second verifies published soluble expression results on a single test set. Both run offline from a source checkout with Python 3.10 or later.
+
+```bash
+python -m designchord assess --demo -o runs/assessment-demo
+python -m scripts.assess_controls -o runs/published-expression
+```
+
+The tables distinguish available observations, paired coverage and error. Missing comparisons remain undefined. These commands do not generate property predictions.
+
 ## Analytical framework
 
 ```mermaid

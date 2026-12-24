@@ -18,8 +18,8 @@ The conversion script uses the optional dependency `openpyxl` to read the publis
 
 ```bash
 python -m scripts.verify_biophysics \\
-  --designs PRO-35-e70453-s002.csv \\
-  --antibodies kmab-12-01-1743053-s001.zip \\
+  --designs PRO-35-e70453-s002.csv \
+  --antibodies kmab-12-01-1743053-s001.zip \
   --out runs/cohorts
 ```
 
