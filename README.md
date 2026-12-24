@@ -1,8 +1,10 @@
 # DesignChord
 
-**Which protein sequences did different design models propose, and how well do their predicted structures recover the intended backbone?**
+**Multi-model protein design and structure-based validation**
 
-DesignChord keeps those questions separate. It traces each proposal back to its source, groups identical AlphaFold 3 (AF3) inputs and checks every planned seed and sample. You can see where models agree before spending GPU time.
+DesignChord uses multiple models to design protein sequences for a target backbone. It records which models proposed each sequence and uses AlphaFold 3 (AF3) to predict candidate structures. When a reference is available, DesignChord measures how closely each predicted backbone matches the design target.
+
+Reports show model agreement, prediction confidence and structural similarity separately. Each proposal remains linked to its source.
 
 [Verify archived results](docs/verification.md) · [Configuration and outputs](docs/workflow.md) · [Example inputs](examples/)
 

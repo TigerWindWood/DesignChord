@@ -11,7 +11,8 @@ from .doctor import diagnose
 
 def parser():
     p = argparse.ArgumentParser(
-        prog="designchord", description="Trace design proposals through AlphaFold 3 validation."
+        prog="designchord",
+        description="Design protein sequences with multiple models and compare predicted structures with the target backbone.",
     )
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
