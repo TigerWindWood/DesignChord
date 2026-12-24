@@ -134,7 +134,15 @@ The optional [example table](examples/biophysics.tsv) contains synthetic observa
 designchord collect -o demo-run/run --biophysics examples/biophysics.tsv
 ```
 
+To inspect archived observations independently of the structures, supply a registry of inputs and a new output directory. The [archive report](docs/workflow.md#independent-review-of-an-archive) separates prediction values and model scope from experimental values and assay conditions. It retains unreported endpoints in the denominator.
+
+```bash
+designchord evidence --input demo-run/run --biophysics examples/biophysics.tsv -o demo-evidence
+```
+
 ## Reproducibility and software verification
+
+The [ensemble panel](examples/verification/ensembles/) checks Cα superposition against a second numerical implementation using eight deposited NMR ensembles and four single-model controls.
 
 The [verification suite](docs/verification.md) checks archived observations, provenance and numerical summaries independently of model execution. It requires only the Python standard library.
 

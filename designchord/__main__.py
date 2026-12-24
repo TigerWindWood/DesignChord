@@ -53,6 +53,22 @@ def parser():
     )
     strict_help = "Treat missing supporting material as an error"
     verify.add_argument("--strict-evidence", action="store_true", help=strict_help)
+    evidence = sub.add_parser(
+        "evidence", help="Assess archived biophysical observations independently of structure files"
+    )
+    evidence.add_argument(
+        "--input",
+        type=Path,
+        required=True,
+        help="Registry TSV or a directory with jobs.tsv or mapping.tsv",
+    )
+    evidence.add_argument(
+        "--biophysics",
+        type=Path,
+        help="Observation table (default: biophysics.tsv beside the registry)",
+    )
+    evidence.add_argument("--synthetic", action="store_true", help="Identify a synthetic dataset")
+    evidence.add_argument("-o", "--out", type=Path, required=True, help="New report directory")
     for name, detail in (
         ("demo", "Generate an example report from synthetic data"),
         ("prepare", "Record sequence provenance and prepare structure prediction inputs"),
@@ -85,13 +101,14 @@ def parser():
                 action="store_true",
                 help="Preserve the previous output when a new result passes validation",
             )
-        if name == "collect":
+        if name in ("collect", "run"):
             cmd.add_argument(
                 "--biophysics",
                 type=Path,
                 metavar="TSV",
                 help="Report existing measurements and predictions of biophysical properties",
             )
+        if name == "collect":
             mode = cmd.add_mutually_exclusive_group()
             mode.add_argument(
                 "--results",
@@ -130,6 +147,13 @@ def main(argv=None):
     cli = parser()
     args = cli.parse_args(argv)
     try:
+        if args.cmd == "evidence":
+            from .evidence_report import archive
+
+            stats = archive(args.input, args.out, args.biophysics, synthetic=args.synthetic)
+            print(f"{stats['jobs']} inputs | {stats['biophysics']['records']} observations")
+            print(f"Report: {args.out / 'index.html'}")
+            return 0
         if args.cmd == "verify":
             return _verify(args.config, args.input, args.out, args.strict_evidence)
         if args.cmd == "collect" and (

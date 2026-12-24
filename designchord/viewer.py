@@ -30,7 +30,8 @@ def _biophysics(f, evidence):
             f.write("</tr>")
         f.write("</tbody></table></div>")
     f.write(
-        '<nav><a href="biophysics.tsv">biophysics.tsv</a>'
+        '<nav><a href="biophysics.html">Observations and scope by input</a>'
+        '<a href="biophysics.tsv">biophysics.tsv</a>'
         '<a href="biophysics_coverage.tsv">biophysics_coverage.tsv</a></nav>'
     )
 
