@@ -129,6 +129,55 @@ class BiophysicalReportTests(unittest.TestCase):
     def report_files(self):
         return {p.name: p.read_bytes() for p in self.report.iterdir() if p.is_file()}
 
+    def check_endpoint(self, prop, prediction, measurement):
+        """Round-trip two synthetic observations on deliberately distinct scales."""
+        from designchord.results import collect
+
+        pair = [
+            dict(
+                self.row,
+                property=prop,
+                evidence=kind,
+                value=value,
+                unit=unit,
+                context=context,
+                source=source,
+            )
+            for kind, (value, unit), context, source in (
+                ("predicted", prediction, "synthetic model domain", "fixture-model-v2"),
+                ("measured", measurement, "synthetic assay conditions", "fixture-assay"),
+            )
+        ]
+        before = self.report_files()
+        table(self.file, COLUMNS, pair)
+        stats = collect(self.run, biophysics=self.file)
+        self.assertTrue(stats["synthetic"])
+        with (self.report / "biophysics.tsv").open(encoding="utf-8", newline="") as handle:
+            self.assertEqual(list(csv.DictReader(handle, delimiter="\t")), pair)
+        coverage = {row["property"]: row for row in stats["biophysics"]["coverage"]}
+        self.assertEqual(coverage[prop]["both"], 1)
+        self.assertEqual(coverage[prop]["unreported"], stats["jobs"] - 1)
+        for other, counts in coverage.items():
+            if other != prop:
+                self.assertEqual(counts["unreported"], stats["jobs"])
+        for name in ("samples.tsv", "candidates.tsv", "shared.tsv", "recovery.tsv"):
+            self.assertEqual((self.report / name).read_bytes(), before[name])
+
+    def test_solubility_score_and_concentration(self):
+        self.check_endpoint("solubility", ("0.700", "score"), ("1.20", "mg/mL"))
+
+    def test_soluble_expression_includes_measured_zero(self):
+        self.check_endpoint("soluble_expression", ("0.43", "score"), ("0", "percent"))
+
+    def test_aggregation_score_and_assay_category(self):
+        self.check_endpoint("aggregation", ("-0.2", "score"), ("detected", "category"))
+
+    def test_thermal_stability_retains_units(self):
+        self.check_endpoint("thermal_stability", ("52.4", "°C"), ("326.15", "K"))
+
+    def test_oligomeric_state_preserves_discordant_labels(self):
+        self.check_endpoint("oligomeric_state", ("monomer", "category"), ("dimer", "category"))
+
     def test_collect_preserves_structural_results_and_clears_stale_evidence(self):
         from designchord.io import read_json
         from designchord.results import collect
