@@ -1,21 +1,25 @@
-# Reproduce published ProteinGym summary statistics
+# Reproducibility of ProteinGym summary statistics
 
-This fixture checks the aggregation of published assay statistics. It contains no sequences, structures, model parameters or per-variant predictions.
+The analysis tests whether hierarchical aggregation of published assay-level Spearman correlations reproduces the corresponding ProteinGym summary statistics. The dataset contains 97 methods evaluated across 217 assays for 186 proteins. Only published statistics and anonymized identifiers are included.
 
-## Run the check
+## Reference analysis
 
-From the repository root, choose a new output directory.
+Run the following command from the repository root with a new output directory.
 
 ```bash
 python3 -m designchord.checks.table examples/verification/proteingym/public.json \
   --out runs/public-check
 ```
 
-Inspect `summary.json` for coverage and `comparison.tsv` for one row per method. The frozen tables contain 97 methods and 217 assays covering 186 proteins. There are 21,049 score cells, including 17 blank cells. Blank cells are reported and omitted from means.
+The method-by-assay table contains 21,049 entries, of which 17 lack a reported correlation. These missing values are counted in `summary.json` and excluded from the corresponding means. The file `comparison.tsv` reports one comparison per method.
 
-For each method, average available assay correlations within each protein and category. Average the protein means within each category. Then average the category means with equal weights. All 97 values agree with the recorded three-decimal summaries within the absolute tolerance of 0.00050001. For 80 methods, averaging all available assays directly changes the result by more than 0.01 compared with the hierarchical mean.
+## Aggregation and results
 
-This check reproduces arithmetic on existing results. It provides no estimate of DesignChord's predictive accuracy.
+For each method, the analysis first averages assay-level correlations for each protein within a selection category. It then averages the protein means within each category and assigns equal weight to the five category means. This procedure limits the contribution of proteins represented by multiple assays.
+
+All 97 recalculated correlations agreed with the published three-decimal values within the specified absolute tolerance (0.00050001). For 80 of the 97 methods, the absolute difference between the hierarchical mean and the unweighted mean across individual assays exceeded 0.01.
+
+The comparison isolates the effect of statistical aggregation. No models were evaluated in this analysis, and the results do not measure the predictive accuracy of DesignChord.
 
 ## Provenance
 
@@ -26,11 +30,11 @@ The [upstream Spearman tables](https://github.com/OATML-Markslab/ProteinGym/tree
 | `DMS_substitutions_Spearman_DMS_level.csv` | [public_records.tsv](public_records.tsv) | Method, selection category, protein, assay and Spearman correlation |
 | `Summary_performance_DMS_substitutions_Spearman.csv` | [public_reference.tsv](public_reference.tsv) | Method and published `Average_Spearman` |
 
-`M001` onward follows the original method column order. `U001` and `A001` onward follow independently sorted unique UniProt and DMS identifiers. Both tables use the same method labels. The [configuration](public.json) pins the derived files by SHA-256.
+Method identifiers (`M001` onward) follow the column order in the source table. Protein (`U001`) and assay (`A001`) identifiers follow the lexicographic order of the unique UniProt and DMS identifiers, respectively. The [analysis specification](public.json) records the SHA-256 digest of each derived table.
 
-## Rebuild the fixture
+## Regenerating the derived tables
 
-To reproduce the transformation, place the two original CSVs in the current directory. The [rebuild script](../../../scripts/rebuild_benchmark.py) checks both input digests and both derived digests before writing a new directory. It makes no network calls.
+The [conversion script](../../../scripts/rebuild_benchmark.py) reads the two source CSV files from the current directory and verifies the checksums of both source files and both derived tables before writing a new directory. The conversion runs offline.
 
 ```bash
 python3 scripts/rebuild_benchmark.py \

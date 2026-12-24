@@ -1,27 +1,31 @@
-# Verify archived results
+# Verification of archived results
 
 [Overview](../README.md) · [Example data](../examples/verification/) · [Public benchmark](../examples/verification/proteingym/README.md)
 
-Use `verify` to check whether recorded rows cover a declared plan and reproduce stored summaries. It reads tables and file hashes, runs no models and requires no GPU. A passing report establishes consistency of the supplied evidence. It cannot establish biological activity, experimental validity or performance against a competing workflow.
+The `verify` command assesses the completeness and numerical reproducibility of an archived analysis. It matches observations to a prespecified sampling plan, checks file integrity and recalculates the reported summaries. All calculations use existing records. No model inference or GPU access is required.
 
-## Reproduce the examples
+The scope of the evidence matters. A numerical match establishes that the supplied observations reproduce a reported value under the specified aggregation rule. It cannot establish the accuracy of a prediction or the independence of the observations.
 
-Run these commands from the repository root on Linux or macOS with Python 3.10 or later. The verification path needs only the standard library. You can run it from a checkout without installing the full project.
+## Reference analyses
+
+The examples run from the repository root on Linux or macOS with Python 3.10 or later. They use the standard library and require no installation.
 
 ```bash
 python3 scripts/reproduce_verification.py --out runs/verification-demo
 ```
 
-The last line starts with `REPLAY_OK`. Open `runs/verification-demo/replay.json` and follow the report paths relative to that file.
+A successful run ends with `REPLAY_OK`. The file `runs/verification-demo/replay.json` records the benchmark results and the relative paths to both synthetic reports.
 
-| Example | What it checks | Expected result |
+| Dataset | Purpose | Expected outcome |
 | --- | --- | --- |
-| [Instrument](../examples/verification/instrument/task-v2.json) | 12 readings, 3 forecasts and a separate review ledger | `PASS` with 18 comparisons |
-| [Paired forecasts](../examples/verification/paired/task.json) | 8 cells, 2 methods, 2 records per method and a deliberately absent certificate | `PASS_WITH_LIMITS` with 16 comparisons |
-| [ProteinGym](../examples/verification/proteingym/public.json) | Hierarchical means of 21,049 published score cells | 97 summaries match within tolerance, 17 cells are missing |
-| [Small checks](../examples/verification/checks/) | Unequal repeats, partition overlap, metadata changes and paired durations | The replay detects the intentional errors in temporary copies |
+| [Instrument calibration](../examples/verification/instrument/task-v2.json) | Check 12 readings and 3 predictions against an additional review table and stored summaries. | 18 comparisons, `PASS` |
+| [Paired predictions](../examples/verification/paired/task.json) | Match two methods across eight units with two observations per method and unit. A calibration certificate is deliberately absent. | 16 comparisons, `PASS_WITH_LIMITS` |
+| [ProteinGym](../examples/verification/proteingym/README.md) | Reproduce published Spearman correlations using hierarchical means. | All 97 summaries agree within rounding tolerance. The source contains 17 missing values. |
+| [Diagnostic examples](../examples/verification/checks/) | Test unequal replication, overlap between data partitions, metadata changes and timing comparisons. | The verifier detects the discrepancies introduced into temporary copies. |
 
-To audit a single bundle, pass a versioned task, a directory or ZIP, and a separate output directory.
+## Verification of a single archive
+
+An analysis requires a versioned task definition, a directory or ZIP archive containing the source records, and a separate output directory.
 
 ```bash
 python3 -m designchord verify \
@@ -30,7 +34,7 @@ python3 -m designchord verify \
   --out runs/audit
 ```
 
-The equivalent command for an existing `collect` wrapper is below. The two verification flags must appear together. Ordinary `collect` behavior is unchanged. The `--results` option selects a different input format and cannot accompany the verification flags.
+Existing workflows that invoke `collect` can use the equivalent command below. The verification options must be supplied together and are mutually exclusive with `--results`.
 
 ```bash
 python3 -m designchord collect \
@@ -39,77 +43,95 @@ python3 -m designchord collect \
   --out runs/audit
 ```
 
-## How records from different models line up
+## Matching observations across models
 
-Every row belongs to a `(target, candidate)` pair. A local label such as `cell-1` can appear on two benches. The registry also provides a unique `origin` for lookup when a table has only a ticket number.
+The paired example uses synthetic latency predictions to illustrate how two models can report the same entities under different identifiers. A cell label is unique only within a bench. The pair `(target, candidate)` identifies a cell across the study. The registry also assigns each cell a unique `origin` for tables that record only a ticket number.
 
-| Source | Entity lookup | Observation identity within an entity | Aggregation |
+| Source | Link to the registry | Within-cell identifiers | Order of aggregation |
 | --- | --- | --- | --- |
-| [Alpha](../examples/verification/paired/data/alpha.tsv) | `target` and `candidate` | `alpha`, `run`, zero-based `draw` | Median over draws, then runs |
-| [Beta](../examples/verification/paired/data/beta.tsv) | `ticket` maps to registry `origin` | `beta`, `batch`, one-based `position` | Median over positions, then batches |
+| [Alpha](../examples/verification/paired/data/alpha.tsv) | `target` and `candidate` | `run` and zero-based `draw` | Median across draws, then across runs |
+| [Beta](../examples/verification/paired/data/beta.tsv) | `ticket` corresponds to `origin` | `batch` and one-based `position` | Median across positions, then across batches |
 
-Beta rows arrive in reverse cell order. The verifier matches identities and preserves each method's indexing convention. It never pairs rows by position or combines the two methods into one score.
+Beta lists the cells in reverse order. Matching by identifier preserves the correct correspondence without assuming that row positions, draws and batch positions are interchangeable. Each method retains its own summary column.
 
-The first two rows of [summary.tsv](../examples/verification/paired/expected/summary.tsv) show the two recomputed values in milliseconds.
+The first two rows of [summary.tsv](../examples/verification/paired/expected/summary.tsv) report the recalculated medians in milliseconds.
 
 | target | candidate | stored.alpha_ms | stored.beta_ms |
 | --- | --- | ---: | ---: |
 | bench-A | cell-1 | 11 | 15.5 |
 | bench-A | cell-2 | 14 | 17.5 |
 
-The `stored.` prefix names the configured summary table. The values in `summary.tsv` are recomputed. For `bench-A` and `cell-1`, Alpha has 10 and 12 ms, while Beta has 15 and 16 ms. [comparisons.tsv](../examples/verification/paired/expected/comparisons.tsv) shows the archived and recomputed values together. A missing or duplicated record leaves its group's result blank and fails the audit. An unaffected group remains visible.
+For `bench-A/cell-1`, the two Alpha observations (10 and 12 ms) yield a median of 11 ms. The corresponding Beta observations (15 and 16 ms) yield a median of 15.5 ms. The prefix `stored.` identifies the source table for comparison. The entries above are recalculated from the observations.
 
-## Read a report
+[comparisons.tsv](../examples/verification/paired/expected/comparisons.tsv) pairs each archived estimate with its recalculated value. A missing or duplicate observation invalidates its group and leaves the corresponding summary cell blank. Estimates for unaffected groups remain available.
 
-The CLI prints the report path. For the paired example, the latest result is indexed by `runs/audit/report/verification/paired-forecasts/1.0.0/latest.json`. Resolve its `report` field relative to the directory containing `latest.json`.
+## Interpretation of the verification report
 
-| File under `audits/<run-id>/` | Use |
+The command prints the report location. For the paired example, `runs/audit/report/verification/paired-forecasts/1.0.0/latest.json` identifies the latest attempt. Its `report` path is relative to the directory containing `latest.json`.
+
+| Output in `audits/<run-id>/` | Contents |
 | --- | --- |
-| `report.md` | Check status, coverage, declared relationships and the first 20 diagnostics. |
-| `summary.tsv` | Inspect one row per registered entity and one column per declared summary field. |
-| `comparisons.tsv` | Trace each stored value to its recomputed value, unit, signed difference and absolute tolerance. |
-| `issues.tsv` | Find every warning or error by file, row, key and field. |
-| `candidates.tsv`, `origins.tsv`, `design_outputs.tsv` | Trace registry entries to their source records and archived outputs. |
-| `observations.tsv` | Inspect original columns, normalized keys, source row, registration and evidence level. |
-| `audit.json`, `task.json` | Inspect all diagnostics, input and code hashes, runtime information and the exact task definition. |
-| `SHA256SUMS` | Check the delivered files, for example with `sha256sum -c SHA256SUMS` in that directory on Linux. |
+| `report.md` | Overall status, coverage, source relationships and up to 20 diagnostic entries |
+| `summary.tsv` | One row per registered entity and one column per recalculated summary |
+| `comparisons.tsv` | Archived and recalculated values, measurement units, signed differences and absolute tolerances |
+| `issues.tsv` | All discrepancies and evidence gaps, including source locations and affected keys |
+| `candidates.tsv`, `origins.tsv`, `design_outputs.tsv` | Registry entries, contributing records and archived outputs |
+| `observations.tsv` | Original fields, normalized identifiers, source rows and evidence available for each observation |
+| `audit.json`, `task.json` | Diagnostic records, checksums, software environment and task specification |
+| `SHA256SUMS` | Output checksums, verifiable on Linux with `sha256sum -c SHA256SUMS` in the report directory |
 
-`delta` is the stored value minus the recomputed value. For a review ledger it is the review value minus the original observation. A comparison passes when `abs(delta) <= tolerance`. Check the overall status before interpreting individual comparisons. Incomplete groups can fail before any numerical comparison is possible.
+The signed difference (`delta`) is the archived value minus the recalculated value. When comparing two observation tables, the verifier subtracts the original observation from the review value. A comparison passes when `abs(delta) <= tolerance`.
+
+Interpret the overall status alongside the number of comparisons. A missing group can invalidate an analysis before a numerical comparison is possible.
 
 | Status | Exit code | Interpretation |
 | --- | ---: | --- |
-| `PASS` | 0 | All declared checks passed. |
-| `PASS_WITH_LIMITS` | 0 | Numerical checks passed with a declared gap in supporting evidence. |
-| `FAIL` | 2 | At least one audit error occurred. Inspect `issues.tsv`. |
+| `PASS` | 0 | All specified checks passed. |
+| `PASS_WITH_LIMITS` | 0 | The numerical checks passed, but some supporting evidence was unavailable. |
+| `FAIL` | 2 | At least one check failed. The affected records appear in `issues.tsv`. |
 
-Add `--strict-evidence` to either command to make a declared evidence gap fail the audit. On the paired fixture this intentionally produces `FAIL` because `calibration.txt` is absent. Missing required tables, incorrect hashes and missing planned rows are always errors. Invalid CLI syntax exits with 2. Setup errors such as an unreadable task file exit with 1.
+With `--strict-evidence`, missing supporting material constitutes an error. The paired example therefore returns `FAIL` in strict mode because `calibration.txt` is absent. Missing required tables, incorrect checksums and missing planned observations always cause failure. Invalid command syntax returns exit code 2. An unreadable configuration or other setup error returns 1.
 
-Each task ID and version has a frozen `definition.json` under the output root. Increment the version when changing the task. A conflicting definition for the same version produces `task_version_conflict`. Runs have content-derived IDs. A changed audit retains the previous run, and `latest.json` points to the newest attempt, including failures. A `running` marker indicates an incomplete attempt. A repeat delivery checks the previous files against the newly generated files. If a prior report was edited, the verifier preserves it, records the conflict in `latest.json` and exits with 1. Use a new output root to inspect a fresh copy.
+### Version history and report integrity
 
-## Describe another archive
+The first run stores the task definition in `definition.json`. A revised definition requires a new version. Reusing the original ID and version with a different definition produces `task_version_conflict`.
 
-Copy one of the example tasks into a separate working directory and edit the JSON. Use paths relative to the evidence root. ZIP files must have the same internal paths as a directory input. The verifier reads ZIP entries in place.
+Each distinct audit has a content-derived identifier. Previous reports remain available when the audit changes. The `latest.json` record tracks the most recent attempt, including failed attempts. A status of `running` indicates that the attempt has yet to complete.
 
-| Task field | Contract |
+On a repeat run, the verifier compares the existing report files with the newly generated files. If the two sets differ, the verifier preserves the original files, records the discrepancy in `latest.json` and exits with code 1. A separate output directory allows comparison with a fresh copy.
+
+## Task specification
+
+The example JSON files provide templates for other studies. All source paths are relative to the data directory or archive root. ZIP members are read in place and follow the same directory structure as uncompressed inputs.
+
+| Field | Specification |
 | --- | --- |
-| `schema_version` and `task` | Use schema 1 and specify `id`, `version` and a short `definition`. |
-| `tables` | Map each logical table to a file. Supported formats are TSV, CSV and JSON objects or arrays. A `columns` mapping uses canonical names as keys and source headers as values. `constants` adds fixed values. `resolve_entity_by` names unique registry fields. |
-| `registry` and `origins` | Name the registry table and the keys identifying distinct source records. Every entity needs an origin. |
-| `observations` and `kinds` | List observation tables. Each kind declares its axes, explicit `key_axes` order, metrics and planned levels. Use separate plans for unequal repeat counts. |
-| `metrics` | Declare units, absolute tolerances and optional `min` or `max` bounds. Use decimal strings. Where units are recorded, configure the table's `unit_fields`. |
-| `summaries` | Name the stored summary table and its checks. Each check selects a kind and metric, optionally filters axes with `where` and takes medians in `reduce` order, innermost first. |
-| `validations` | Identify a review ledger, the scoped keys, metrics and declared relationship. Use `same_origin` for a derived copy. `separate_record` rejects a byte-identical source. Different bytes alone cannot demonstrate independence. |
-| `constraints`, `transfers` and `design_outputs` | Optionally enforce counts and uniqueness, check values copied between tables, or record producers for archived outputs. |
-| `checksum_manifest` and `expected_zip_sha256` | Optionally verify member bytes and pin the entire ZIP independently. A manifest covers every consumed directory file or every ZIP member other than itself. |
-| `availability` | Declare additional evidence paths and the limitation caused by their absence. ZIP patterns can detect whether any file in a category is present. |
+| `schema_version` and `task` | Schema 1 requires a task `id`, `version` and description (`definition`). |
+| `tables` | Each table references a TSV, CSV or JSON file. JSON may contain one object or an array of objects. In `columns`, each canonical field maps to a source header. `constants` supplies fixed values. `resolve_entity_by` specifies the unique registry fields used for matching. |
+| `registry` and `origins` | The registry identifies entities. Origin keys distinguish source records. Each entity requires at least one origin. |
+| `observations` and `kinds` | Observation tables supply the records for each measurement type. Each type defines its axes, `key_axes` order, metrics and expected levels. Separate plans accommodate unequal replication. |
+| `metrics` | Each metric has a unit and an absolute tolerance, with optional `min` and `max` bounds. Decimal strings preserve the stated precision. `unit_fields` identifies source columns containing units. |
+| `summaries` | Each check names the source field, observation type and metric. The optional `where` filter restricts the observations. `reduce` specifies the order of successive medians, starting with the innermost level. |
+| `validations` | Each entry specifies the comparison table, observations, metrics and relationship to the original data. `same_origin` denotes a derived copy. `separate_record` rejects a byte-identical source. Different file contents alone cannot demonstrate independent replication. |
+| `constraints`, `transfers` and `design_outputs` | Optional checks cover row counts, uniqueness, consistency between tables and attribution of archived outputs. |
+| `checksum_manifest` and `expected_zip_sha256` | A manifest covers all files used from a directory or every ZIP member except the manifest itself. A separate digest can identify the entire archive. |
+| `availability` | Each entry records the expected supporting material and the consequence of its absence. ZIP patterns can establish whether a category contains at least one file. |
 
-The instrument example shows why the reduction order matters. For `rack-A/G01`, piece P has readings of 1.00, 1.10 and 1.20 mm. Piece Q has one reading of 3.10 mm. The median of the two piece medians is 2.10 mm. Pooling all four readings gives 1.15 mm and gives P more weight. The synthetic review file deliberately differs by 0.01 mm, within its 0.02 mm tolerance.
+### Unequal replication
 
-An observation marked `table_only` was checked from recorded values. With both `artifact_path` and `artifact_hash` declared, `artifact_hash_verified` means the artifact bytes matched the recorded SHA-256. Metrics are still read from the table. Treat task definitions as trusted configuration and review exported source columns before sharing any real report.
+In the instrument example, `rack-A/G01` contains three technical readings for specimen P (1.00, 1.10 and 1.20 mm) and one for specimen Q (3.10 mm). Taking the median within each specimen and then across specimens gives 2.10 mm. Pooling all four readings gives 1.15 mm because specimen P contributes three of the four observations.
 
-## Independent checks
+The review table includes a deliberate offset of +0.01 mm. This falls within the specified absolute tolerance of 0.02 mm.
 
-The small utilities use the fixtures in [checks](../examples/verification/checks/). The grouped-table utility has its own flat config schema. Its optional `--out` accepts a new directory and writes `summary.json` and `comparison.tsv`.
+### Evidence for individual observations
+
+`table_only` indicates that verification relied on the reported values. When both `artifact_path` and `artifact_hash` are supplied, `artifact_hash_verified` records a match between the source file and its SHA-256 digest. In both cases, the numerical analysis uses values from the table.
+
+Task definitions are trusted configuration files. The exported tables retain original source columns, which may include unpublished information.
+
+## Supplementary diagnostics
+
+The [example tables](../examples/verification/checks/) support five standalone checks. The grouped-table command uses a separate configuration schema. Its optional `--out` argument specifies a new directory for `summary.json` and `comparison.tsv`.
 
 ```bash
 d=examples/verification/checks
@@ -121,9 +143,17 @@ python3 -m designchord.checks.labels --project demo --revision v1 item_A item_B
 python3 -m designchord.checks.blind < "$d/receipt_demo.json"
 ```
 
-The repeat check compares row-based and cluster-based standard errors in balanced data. The timing check pairs fresh measurements with matching workloads, devices, budgets and clocks. It accounts for failed and reused rows separately. The labels command registers opaque IDs without opening source files. The blind check records a metadata fingerprint. Retain that fingerprint separately and pass it back with `--anchor` to detect changed metadata. It does not verify underlying file contents or evaluate outcomes.
+| Command | Scope of the check |
+| --- | --- |
+| `table` | Recalculates grouped statistics and checks for overlap between declared data partitions. |
+| `replicates` | Compares standard errors calculated across rows and across clusters in a balanced design. |
+| `timing` | Pairs new observations with matching workloads, devices, resource budgets and clocks. Failed and reused runs are counted separately. |
+| `labels` | Registers anonymized identifiers without reading the associated source files. |
+| `blind` | Compares the supplied metadata with a separately retained fingerprint (`--anchor`). This check covers metadata alone and provides no evidence about experimental outcomes. |
 
-Run just the verification tests from a checkout with these commands.
+### Regression tests
+
+The following commands restrict the test suite to verification and statistical checks.
 
 ```bash
 python3 -m unittest discover -s tests -p 'test_verification*.py'
