@@ -1,0 +1,92 @@
+"""Audit pre-existing aggregate duration logs. No job execution or scheduling."""
+
+import argparse
+import csv
+import json
+import statistics
+from pathlib import Path
+
+from designchord.checks.table import finite, require
+
+COLUMNS = (
+    "run",
+    "case",
+    "pair",
+    "method",
+    "workload",
+    "device",
+    "budget",
+    "clock",
+    "state",
+    "seconds",
+)
+
+
+def compare(path):
+    with Path(path).open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream, delimiter="\t")
+        cols = reader.fieldnames or []
+        require(
+            len(cols) == len(set(cols)) and set(COLUMNS) <= set(cols),
+            "invalid timing header",
+        )
+        rows = list(reader)
+    require(rows, "empty timing table")
+    seen = set()
+    pairs = {}
+    totals = {k: 0 for k in ("fresh", "reused", "failed")}
+    for i, r in enumerate(rows, 2):
+        require(None not in r and None not in r.values(), f"line {i}: ragged row")
+        r = {k: v.strip() for k, v in r.items()}
+        require(all(r[k] for k in COLUMNS if k != "seconds"), f"line {i}: missing metadata")
+        require(r["run"] not in seen, f"line {i}: duplicate run")
+        seen.add(r["run"])
+        require(
+            r["method"] in ("A", "B") and r["state"] in totals,
+            f"line {i}: invalid method or state",
+        )
+        totals[r["state"]] += 1
+        if r["state"] != "fresh":
+            continue
+        sec = finite(r["seconds"], i)
+        require(sec > 0, f"line {i}: duration must be positive")
+        item = pairs.setdefault((r["case"], r["pair"]), {})
+        require(r["method"] not in item, f"line {i}: duplicate fresh measurement")
+        item[r["method"]] = (r, sec)
+    details = []
+    for (case, rep), item in sorted(pairs.items()):
+        d = {"case": case, "pair": rep, "ratio_A_over_B": None}
+        if len(item) != 2:
+            d["issues"] = ["incomplete"]
+        else:
+            (a, x), (b, y) = item["A"], item["B"]
+            d["issues"] = [
+                k
+                for k in ("workload", "device", "budget", "clock")
+                if a[k] != b[k] or a[k].lower() in {"unknown", "n/a", "na", "-", "?"}
+            ]
+            if not d["issues"]:
+                d["ratio_A_over_B"] = finite(x / y, "duration ratio")
+        details.append(d)
+    ratios = [d["ratio_A_over_B"] for d in details if not d["issues"]]
+    return {
+        "rows": len(rows),
+        "states": totals,
+        "matched": len(ratios),
+        "excluded_pairs": len(details) - len(ratios),
+        "median_pair_ratio": statistics.median(ratios) if ratios else None,
+        "pairs": details,
+    }
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("table", type=Path)
+    opts = parser.parse_args()
+    try:
+        output = compare(opts.table)
+        print(json.dumps(output, ensure_ascii=False, indent=2))
+        raise SystemExit(0 if output["matched"] and not output["excluded_pairs"] else 2)
+    except (ValueError, OSError, csv.Error) as e:
+        print(str(e))
+        raise SystemExit(1)

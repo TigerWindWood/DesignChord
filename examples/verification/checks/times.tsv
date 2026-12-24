@@ -1,0 +1,8 @@
+run	case	pair	method	workload	device	budget	clock	state	seconds
+r1	gauge	p1	A	batch7	cpu	1slot	wall	fresh	20
+r2	gauge	p1	B	batch7	cpu	1slot	wall	fresh	16
+r3	gauge	p2	A	batch7	cpu	1slot	wall	reused	0
+r4	gauge	p2	B	batch7	cpu	1slot	wall	reused	0
+r5	gauge	p3	A	batch7	cpu	1slot	wall	failed	
+r6	gauge	p4	A	batch7	cpu	1slot	wall	fresh	18
+r7	gauge	p4	B	batch7	cpu	1slot	wall	fresh	15

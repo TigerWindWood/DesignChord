@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "project": "demo",
+  "revision": "v1",
+  "mode": "labels_only",
+  "count": 2,
+  "opened_inputs": 0,
+  "content_verified": false,
+  "inference_run": false,
+  "items": [
+    {
+      "id": "item_A",
+      "status": "uninspected"
+    },
+    {
+      "id": "item_B",
+      "status": "uninspected"
+    }
+  ]
+}

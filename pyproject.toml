@@ -17,7 +17,7 @@ designchord = "designchord.__main__:main"
 Repository = "https://github.com/TigerWindWood/DesignChord"
 
 [tool.setuptools]
-packages = ["designchord"]
+packages = ["designchord", "designchord.checks"]
 
 [tool.ruff]
 line-length = 100

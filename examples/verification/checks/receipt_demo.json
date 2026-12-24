@@ -1,0 +1,10 @@
+{
+  "study": "gauge",
+  "revision": "v1",
+  "labels": [
+    "item_A",
+    "item_B"
+  ],
+  "protocol_digest": "6f7687e2f27fd21da3409bff5a6f4b4119f0af93d4506a695f71dcef18f9d96e",
+  "results_digest": "a98ff73c06c98b77e9cab46ab57a7a5375ed7e2462554a47c3fb2cd6045001f8"
+}

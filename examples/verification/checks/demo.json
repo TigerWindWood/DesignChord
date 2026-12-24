@@ -1,0 +1,50 @@
+{
+  "name": "Meter calibration | unequal repeats",
+  "revision": "demo-v1",
+  "version": 1,
+  "source": "synthetic",
+  "rows": "demo_records.tsv",
+  "reference": "demo_reference.tsv",
+  "group": [
+    "set"
+  ],
+  "identity": [
+    "object",
+    "attempt"
+  ],
+  "metrics": {
+    "reading": [
+      null,
+      null
+    ]
+  },
+  "levels": [
+    [
+      "attempt"
+    ],
+    [
+      "object"
+    ]
+  ],
+  "statistics": [
+    "mean",
+    "mean"
+  ],
+  "missing": "fail",
+  "tolerance": 1e-09,
+  "expected_rows": 7,
+  "isolation": {
+    "partition": "set",
+    "keys": [
+      "object"
+    ],
+    "partitions": [
+      "development",
+      "holdout"
+    ]
+  },
+  "sha256": {
+    "rows": "da09a11d87392431413b480ddc765b91ea6f9e6c9332d69d5a5b865d8d7dbb87",
+    "reference": "697a359a818d573acc633480793f7fcc1856df3b386cf5e88c39f07ed66bea0e"
+  }
+}
