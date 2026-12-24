@@ -16,26 +16,11 @@ from designchord.io import check, digest, read_json, save
 from scripts import reproduce_verification, verify_biophysics, verify_ensembles
 
 ROOT = Path(__file__).resolve().parents[1]
-# These digests cover the anonymous registries and their observation tables.
-COHORTS = {
-    "designs": (
-        "1a3f1d9887240a6bb8f2bf3cd3054fc895c90d273febb9b8b3fa79fd92d1cadc",
-        "0e08764d8cde57816d11cbd6ecf299d13a9e1e917090641007ef6e96f4a7064d",
-        614,
-        967,
-    ),
-    "antibodies": (
-        "06163daaee0c7ba8e5c3bfc026bb199a4fa5495f5cde64dcb05c67da8b73c8a3",
-        "75c26353f3665e48a8d7036d23c5ae056d9d03c90d35b129ffc110c261a74cc4",
-        152,
-        302,
-    ),
-}
 
 
 def replay_cohorts(folder, output):
     results = {}
-    for cohort, (registry, records, inputs, n) in COHORTS.items():
+    for cohort, (registry, records, inputs, n) in verify_biophysics.COHORTS.items():
         src, dest = folder / cohort / "input", output / cohort
         check(
             digest(src / "jobs.tsv") == registry and digest(src / "biophysics.tsv") == records,

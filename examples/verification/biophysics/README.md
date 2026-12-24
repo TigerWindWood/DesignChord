@@ -17,7 +17,7 @@ The three sources address different populations and estimands. Their denominator
 The conversion script uses the optional dependency `openpyxl` to read the published spreadsheet. The core package and unit tests do not require it. The program verifies the SHA-256 digest of every input before conversion. Run from the repository root with the original [Data S1 CSV](https://pmc-oa-opendata.s3.amazonaws.com/PMC12817478.1/PRO-35-e70453-s002.csv) and the [supplementary ZIP archive](https://pmc-oa-opendata.s3.amazonaws.com/PMC7153844.1/kmab-12-01-1743053-s001.zip).
 
 ```bash
-python -m scripts.verify_biophysics \\
+python -m scripts.verify_biophysics \
   --designs PRO-35-e70453-s002.csv \
   --antibodies kmab-12-01-1743053-s001.zip \
   --out runs/cohorts

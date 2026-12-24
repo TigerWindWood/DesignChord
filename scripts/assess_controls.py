@@ -11,8 +11,7 @@ from pathlib import Path
 
 from designchord.checks.assessment import BINARY, summarize
 from designchord.io import check, save, table
-from scripts.validate_release import COHORTS
-from scripts.verify_biophysics import EXPRESSION, EXPRESSION_SHA, pinned
+from scripts.verify_biophysics import COHORTS, EXPRESSION, EXPRESSION_SHA, pinned
 
 
 def rows(path, checksum):

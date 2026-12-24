@@ -1,11 +1,30 @@
 """Independent tests of the published control calculations."""
 
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from scripts.assess_controls import expression_metrics, reference
 
 
 class ControlTests(unittest.TestCase):
+    def test_offline_examples_without_site_packages(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for module, options, expected in (
+                ("scripts.assess_controls", [], "expression.tsv"),
+                ("designchord", ["assess", "--demo"], "results/metrics.tsv"),
+            ):
+                dest = Path(temp) / module
+                subprocess.run(
+                    [sys.executable, "-S", "-m", module, *options, "-o", str(dest)],
+                    cwd=Path(__file__).resolve().parents[1],
+                    check=True,
+                    capture_output=True,
+                )
+                self.assertTrue((dest / expected).is_file())
+
     def test_summary_expression(self):
         results = expression_metrics()
         self.assertEqual(len(results), 12)

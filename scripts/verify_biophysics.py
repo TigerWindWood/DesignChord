@@ -20,6 +20,23 @@ EXPRESSION = Path(__file__).resolve().parents[1] / "examples/verification/biophy
 EXPRESSION_SHA = "0a1e76689d72a4f325146077a41ca71b07a1f1cfdd0f43dd891e516009be15b2"
 
 
+# These digests cover the anonymous registries and their observation tables.
+COHORTS = {
+    "designs": (
+        "1a3f1d9887240a6bb8f2bf3cd3054fc895c90d273febb9b8b3fa79fd92d1cadc",
+        "0e08764d8cde57816d11cbd6ecf299d13a9e1e917090641007ef6e96f4a7064d",
+        614,
+        967,
+    ),
+    "antibodies": (
+        "06163daaee0c7ba8e5c3bfc026bb199a4fa5495f5cde64dcb05c67da8b73c8a3",
+        "75c26353f3665e48a8d7036d23c5ae056d9d03c90d35b129ffc110c261a74cc4",
+        152,
+        302,
+    ),
+}
+
+
 def pinned(path, expected):
     data = path.read_bytes()
     check(hashlib.sha256(data).hexdigest() == expected, f"Unexpected revision of {path.name}")
