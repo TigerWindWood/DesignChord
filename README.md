@@ -4,7 +4,7 @@
 
 DesignChord keeps those questions separate. It traces each proposal back to its source, groups identical AlphaFold 3 (AF3) inputs and checks every planned seed and sample. You can see where models agree before spending GPU time.
 
-[中文指南](docs/zh.md) · [Configuration and outputs](docs/workflow.md) · [Example inputs](examples/)
+[Verify archived results](docs/verification.md) · [Configuration and outputs](docs/workflow.md) · [Example inputs](examples/)
 
 ```mermaid
 flowchart TD
@@ -23,6 +23,18 @@ flowchart TD
   F --> C
   C --> O[Evidence tables and report]
 ```
+
+## Verify archived results
+
+From a checkout on Linux or macOS, replay the bundled examples with Python 3.10 or later. The verification commands use the standard library and run offline.
+
+```bash
+python3 scripts/reproduce_verification.py --out runs/verification-demo
+```
+
+Start with `runs/verification-demo/replay.json`. It links to both reports. The instrument example should pass. The paired forecast example deliberately omits a certificate and should report `PASS_WITH_LIMITS`. The public ProteinGym check reproduces 97 published aggregate values within rounding tolerance.
+
+[Verification guide](docs/verification.md) · [Two-model example](examples/verification/paired/task.json) · [Example summary](examples/verification/paired/expected/summary.tsv) · [Numerical comparisons](examples/verification/paired/expected/comparisons.tsv)
 
 ## Try it on a CPU
 
@@ -111,7 +123,7 @@ DesignChord orchestrates external programs. The optional design path covers unco
 python -m unittest discover -s tests -v
 ```
 
-The default tests use synthetic coordinates and CLI fixtures. They check file formats, provenance, per-seed aggregation, reference alignment, errors and restart behavior. An [optional integration test](docs/workflow.md#check-both-sequence-engines-on-a-cpu) runs two installed sequence models. Check AF3 separately on the target installation.
+The default tests use synthetic coordinates, CLI fixtures and a frozen set of public benchmark statistics. They check file formats, provenance, per-seed aggregation, reference alignment, errors and restart behavior. An [optional integration test](docs/workflow.md#check-both-sequence-engines-on-a-cpu) runs two installed sequence models. Check AF3 separately on the target installation.
 
 ## Acknowledgements
 

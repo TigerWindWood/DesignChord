@@ -1,6 +1,6 @@
 # Running DesignChord
 
-[Overview](../README.md) · [中文指南](zh.md)
+[Overview](../README.md) · [Verify archived results](verification.md)
 
 ## Choose the right input
 
