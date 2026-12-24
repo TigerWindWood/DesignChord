@@ -154,6 +154,14 @@ As a check on hierarchical aggregation, the [ProteinGym analysis](examples/verif
 
 The two synthetic examples illustrate a complete dataset and an archive with missing supporting documentation. `runs/verification-demo/replay.json` links to both reports. The [paired example](examples/verification/paired/task.json) includes a [summary table](examples/verification/paired/expected/summary.tsv) and [individual comparisons](examples/verification/paired/expected/comparisons.tsv).
 
+### Release validation
+
+Run the [combined verification procedure](docs/verification.md#release-validation) from a source checkout. It records passing, failing and skipped tests separately. The [experimental archives](examples/verification/biophysics/) and the [NMR panel](examples/verification/ensembles/) are optional independent checks.
+
+```bash
+python -m scripts.validate_release --out runs/validation
+```
+
 ### Test suite
 
 ```bash
