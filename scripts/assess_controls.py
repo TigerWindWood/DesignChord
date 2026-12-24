@@ -94,9 +94,29 @@ def controls(root):
     }
 
 
-def run(out, cohorts=None):
+def cross_check(expression):
+    """Verify published contingency tables with independent statistical libraries."""
+    from scipy.stats import chi2_contingency
+    from sklearn.metrics import accuracy_score, matthews_corrcoef
+
+    for r, result in zip(rows(EXPRESSION, EXPRESSION_SHA), expression, strict=True):
+        tp, tn, fp, fn = weights = [int(r[k]) for k in ("tp", "tn", "fp", "fn")]
+        labels = [1, 0, 0, 1]
+        calls = [1, 0, 1, 0]
+        acc = accuracy_score(labels, calls, sample_weight=weights)
+        mcc = matthews_corrcoef(labels, calls, sample_weight=weights)
+        chi2 = chi2_contingency([[tp, fn], [fp, tn]], correction=False).statistic
+        check(math.isclose(acc, result["accuracy"]), "Accuracy disagreement")
+        check(math.isclose(mcc, result["mcc"]), "MCC disagreement")
+        check(math.isclose(chi2, result["n"] * result["mcc"] ** 2), "Chi-square disagreement")
+    return len(expression)
+
+
+def run(out, cohorts=None, verify=False):
     expression = expression_metrics()
     results = {"scope": "External controls only", "expression_shared_n": 3100}
+    if verify:
+        results["verified_matrices"] = cross_check(expression)
     if cohorts is not None:
         results["reference"] = controls(cohorts)
     out.mkdir(parents=True, exist_ok=False)
@@ -112,5 +132,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cohorts", type=Path, help="Output of scripts.verify_biophysics")
     parser.add_argument("-o", "--out", type=Path, required=True, help="New result directory")
+    parser.add_argument(
+        "--cross-check",
+        action="store_true",
+        help="Verify binary counts using SciPy and scikit-learn",
+    )
     args = parser.parse_args()
-    run(args.out, args.cohorts)
+    run(args.out, args.cohorts, args.cross_check)
