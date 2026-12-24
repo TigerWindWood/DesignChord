@@ -24,7 +24,7 @@ Relative paths are resolved against the file that contains them. This convention
   ],
   "min_methods": 2,
   "shared_only": true,
-  "af3": {"mode": "msa_free", "seeds": [7, 23], "samples": 2}
+  "af3": {"mode": "msa_free"}
 }
 ```
 
@@ -46,6 +46,40 @@ The final `report/shared.tsv` contains only inputs that meet the method threshol
 
 Overlap requires an exact match. Methods that use the same backbone or agree at only a subset of residues can have no sequences in common. Backbone recovery remains interpretable for individual designs even when this intersection is empty.
 
+## Model settings
+
+Sequence sampling and structure prediction have different units of replication. A sequence design model proposes a specified number of sequences per backbone. The structure predictor then generates a set of structures for each distinct prediction input. Multiple proposals can therefore contribute to the same set of predictions.
+
+| Model | Parameter | DesignChord default | Interpretation |
+| --- | --- | --- | --- |
+| RFdiffusion | `design.rfdiffusion.length`, `design.rfdiffusion.count` | Both required if enabled | Residues per backbone and number of backbones, respectively |
+| ProteinMPNN | `count` in the `proteinmpnn` entry | 1 | Sampled sequences per backbone, excluding the native sequence |
+| ESM-IF1 | `count` in the `esm_if1` entry | 1 | Sampled sequences per backbone |
+| AlphaFold 3 | `af3.seeds` | `[1, 2, 3, 4, 5]` | Random seed identifiers for inputs prepared from sequences |
+| AlphaFold 3 | `af3.samples` | 5 | Diffusion samples per seed |
+| AlphaFold 3 | `af3.recycles` | 10 | Recycling iterations during prediction |
+| AlphaFold 3 | `af3.mode` | `msa_free` | Alignment and template handling for inputs prepared from sequences |
+
+The [design example](../examples/design.json) specifies two sequences per model per backbone. The [CPU integration test](../examples/design_cpu.json) specifies one per model and sets the random seed to 7 for each design program. These seeds govern sequence generation and are independent of the seeds used for structure prediction. Other model-specific settings follow the external program and its version unless specified in its command.
+
+### Sampling and reproducibility
+
+The default prediction plan requests **25 structures per input** (5 seeds × 5 samples). Recycling refines a prediction internally and does not increase the sample count. The [native example](../examples/native_jobs/example.json) retains its two original seed identifiers, `[7, 23]`, giving 10 expected structures at five samples per seed.
+
+DesignChord resolves the three sampling fields separately. Values in a run's `af3` section take precedence over user defaults, which in turn take precedence over the package defaults. Imported native jobs always retain their own `modelSeeds`. When importing existing predictions, use the sampling settings of the original analysis so that the expected coverage matches the archive.
+
+An optional per-user file at `~/.config/designchord/af3-defaults.json` accepts a JSON object containing any subset of `seeds`, `samples` and `recycles` at the top level. When `XDG_CONFIG_HOME` specifies an absolute path, it replaces `~/.config`. For example, the following file specifies the package defaults explicitly.
+
+```json
+{
+  "seeds": [1, 2, 3, 4, 5],
+  "samples": 5,
+  "recycles": 10
+}
+```
+
+The preparation step records the resolved settings in `plan.json`. The `seeds` field of each job gives its actual seed list, and `jobs.tsv` reports the expected number of structures for that job. Changes to a configuration file apply only to new plans. To reproduce an analysis, retain the original configuration, the plan and the versions of the external programs and model parameters.
+
 ## External design models
 
 The [design configuration](../examples/design.json) describes a single-chain backbone and the external sequence design models. In the ProteinMPNN FASTA output, the first record represents the native sequence and is excluded from the sampled designs. The ESM-IF1 adapter reads the sampled records from its designated output file. DesignChord checks the number and length of sequences from each model and retains the original output and logs under `design/`.
@@ -61,10 +95,10 @@ AF3 runs in a separate installation with its own model parameters. DesignChord r
 | Field in `af3` | Definition |
 | --- | --- |
 | `command` | Argument list for the local AF3 executable, with an optional working directory (`cwd`). External imports do not require this field. |
-| `mode` | For sequence records, `msa_free` specifies empty alignments and templates. In `search` mode the data pipeline supplies these features. |
-| `seeds` and `samples` | Distinct nonnegative random seeds and the number of diffusion samples per seed. Defaults are `[1]` and `5`, respectively. |
+| `mode` | For sequence records, the default `msa_free` mode specifies empty alignments and templates. In `search` mode the data pipeline supplies these features. |
+| `seeds` and `samples` | A list of distinct, unsigned 32-bit seed identifiers and a positive integer specifying the number of diffusion samples per seed. See [model settings](#model-settings) for defaults. |
 | `model_dir` and `db_dir` | Directories containing the model parameters and reference databases, respectively. |
-| `recycles` | Optional positive integer. If omitted, the installed AF3 version determines the default. |
+| `recycles` | A positive integer specifying the number of recycling iterations. DesignChord passes this value explicitly during inference. |
 | `version_tag` | User-defined identifier for the external software and model parameters. |
 | `extra_args` | Additional AF3 options in `--flag=value` form. DesignChord manages input, output, stage selection and sampling arguments. |
 

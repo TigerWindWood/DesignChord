@@ -72,7 +72,7 @@ The method count describes overlap in the sampled sequences. Related models may 
 
 ### Example configurations
 
-The current implementation uses AlphaFold 3 (AF3) for structure prediction. The examples below cover both local prediction and the analysis of externally generated structures.
+The [model settings](docs/workflow.md#model-settings) distinguish the number of sequences proposed per backbone from the number of structures predicted per sequence. By default, AlphaFold 3 (AF3) receives five random seeds and generates five samples per seed with ten recycles, for a total of **25 predicted structures per input**. Imported AF3 jobs retain their original seeds.
 
 | Configuration | Scope |
 | --- | --- |
@@ -110,6 +110,7 @@ Paths below are relative to the run directory.
 
 | File | Contents |
 | --- | --- |
+| `plan.json` and `jobs.tsv` | Resolved prediction settings, seed identifiers and expected sample counts for each job |
 | `origins.tsv` and `support.tsv` | All proposals and the number of contributing methods per input, including inputs excluded before prediction |
 | `report/index.html` | Run summary, sample coverage and prediction confidence |
 | `report/candidates.tsv` | Method labels, completion status and summary statistics for each prediction input |
