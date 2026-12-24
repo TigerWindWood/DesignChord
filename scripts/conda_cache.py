@@ -1,4 +1,4 @@
-"""Build an offline Conda specification from a trusted local environment and its archives."""
+"""Reconstruct an offline Conda package specification from a trusted local cache."""
 
 import argparse
 import hashlib
@@ -59,11 +59,22 @@ def explicit(prefix, caches, packages):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--prefix", type=Path, required=True, help="Existing compatible Conda prefix")
     p.add_argument(
-        "--cache", type=Path, action="append", required=True, help="Repeat for each cache"
+        "--prefix", type=Path, required=True, help="Path to the source Conda environment"
     )
-    p.add_argument("--out", type=Path, required=True, help="New private .explicit file")
+    p.add_argument(
+        "--cache",
+        type=Path,
+        action="append",
+        required=True,
+        help="Package cache directory (repeat for additional caches)",
+    )
+    p.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="Path for the new private Conda manifest (.explicit)",
+    )
     p.add_argument("packages", nargs="+", help="Installed Conda package names")
     args = p.parse_args()
     try:

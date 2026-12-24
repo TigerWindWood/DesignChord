@@ -1,4 +1,4 @@
-"""Register opaque labels in memory. No input paths, filesystem access or model calls."""
+"""Register study identifiers without accessing the underlying records."""
 
 import argparse
 import json

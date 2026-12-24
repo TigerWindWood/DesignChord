@@ -1,4 +1,4 @@
-"""Compare archived grouped measurements with declared aggregate values. Python 3.10+."""
+"""Recalculate grouped statistics and compare them with archived estimates."""
 
 import argparse
 import csv
@@ -250,7 +250,7 @@ def main():
     p.add_argument(
         "--out",
         type=Path,
-        help="New directory to receive summary.json and comparison.tsv",
+        help="New output directory for summary.json and comparison.tsv",
     )
     a = p.parse_args()
     try:

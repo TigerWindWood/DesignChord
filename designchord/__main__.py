@@ -1,4 +1,4 @@
-"""DesignChord command line."""
+"""Command-line interface for DesignChord."""
 
 import argparse
 import json
@@ -12,52 +12,96 @@ from .doctor import diagnose
 def parser():
     p = argparse.ArgumentParser(
         prog="designchord",
-        description="Design protein sequences with multiple models and compare predicted structures with the target backbone.",
+        description="Multi-model protein sequence design and structure-based validation with AlphaFold 3 (AF3).",
     )
     p.add_argument("--version", action="version", version=__version__)
-    sub = p.add_subparsers(dest="cmd", required=True)
-    doctor = sub.add_parser("doctor", help="Check local dependencies and optional AF3 paths")
-    doctor.add_argument("-c", "--config", type=Path, help="Check a trusted AF3 configuration")
+    sub = p.add_subparsers(dest="cmd", required=True, title="Commands", metavar="COMMAND")
+    doctor = sub.add_parser(
+        "doctor",
+        help="Check software dependencies and AF3 installation paths",
+        description="Check the local environment and, if configured, the AF3 installation.",
+    )
+    doctor.add_argument(
+        "-c", "--config", type=Path, help="Path to a trusted AF3 configuration file"
+    )
     doctor.add_argument(
         "--af3-cpu-test",
         type=Path,
         metavar="NEW_DIR",
-        help="Run the configured AF3 data stage on a tiny synthetic input with empty MSAs",
+        help="Test AF3 data preparation on a synthetic monomer with empty alignments",
     )
-    verify = sub.add_parser("verify", help="Audit a versioned collection of archived tables")
-    verify.add_argument("-c", "--config", type=Path, required=True, help="Verification task JSON")
-    verify.add_argument("--input", type=Path, required=True, help="Evidence directory or ZIP")
-    verify.add_argument("-o", "--out", type=Path, required=True, help="Report root")
-    strict_help = "Fail if any declared supporting evidence is unavailable"
+    verify = sub.add_parser(
+        "verify",
+        help="Verify archived observations and recalculate summary statistics",
+        description="Assess the completeness and numerical reproducibility of an archived analysis.",
+    )
+    verify.add_argument(
+        "-c",
+        "--config",
+        type=Path,
+        required=True,
+        help="Versioned analysis specification in JSON format",
+    )
+    verify.add_argument(
+        "--input",
+        type=Path,
+        required=True,
+        help="Directory or ZIP archive containing the source records",
+    )
+    verify.add_argument(
+        "-o", "--out", type=Path, required=True, help="Output directory for the verification report"
+    )
+    strict_help = "Treat missing supporting material as an error"
     verify.add_argument("--strict-evidence", action="store_true", help=strict_help)
     for name, detail in (
-        ("demo", "Exercise a synthetic offline example"),
-        ("prepare", "Import or propose sequences and make an AF3 job plan"),
-        ("worker", "Execute one job or a whole plan"),
-        ("collect", "Audit and summarize existing predictions"),
-        ("run", "Prepare a fresh plan, run AF3 locally and collect"),
+        ("demo", "Generate an example report from synthetic data"),
+        ("prepare", "Record sequence provenance and prepare AF3 inputs"),
+        ("worker", "Process one or more jobs from an existing run"),
+        ("collect", "Check sample coverage and summarize structural predictions"),
+        ("run", "Run the complete analysis with a local AF3 installation"),
     ):
-        cmd = sub.add_parser(name, help=detail)
+        cmd = sub.add_parser(name, help=detail, description=detail + ".")
         cmd.add_argument("-o", "--out", required=True, type=Path, help="Run directory")
         if name in ("run", "prepare"):
             cmd.add_argument(
-                "-c", "--config", type=Path, required=True, help="Trusted JSON configuration"
+                "-c",
+                "--config",
+                type=Path,
+                required=True,
+                help="Path to a trusted workflow configuration in JSON format",
             )
         if name == "worker":
-            cmd.add_argument("--job", help="One ID from jobs.txt. Default runs all serially")
-            cmd.add_argument("--stage", choices=("auto", "features", "inference"), default="auto")
+            cmd.add_argument(
+                "--job", help="Job identifier from jobs.txt. By default, jobs run sequentially."
+            )
+            cmd.add_argument(
+                "--stage",
+                choices=("auto", "features", "inference"),
+                default="auto",
+                help="Processing stage (default auto)",
+            )
             cmd.add_argument(
                 "--retry",
                 action="store_true",
-                help="Archive invalid outputs after a successful retry",
+                help="Preserve the previous output when a new result passes validation",
             )
         if name == "collect":
             mode = cmd.add_mutually_exclusive_group()
-            mode.add_argument("--results", type=Path, help="AF3 output root (default OUT/af3)")
             mode.add_argument(
-                "--verification-config", type=Path, help="Use a verification task JSON"
+                "--results",
+                type=Path,
+                help="Directory containing AF3 job outputs (default OUT/af3)",
             )
-            cmd.add_argument("--verification-input", type=Path, help="Evidence directory or ZIP")
+            mode.add_argument(
+                "--verification-config",
+                type=Path,
+                help="Path to the JSON specification for verification of archived results",
+            )
+            cmd.add_argument(
+                "--verification-input",
+                type=Path,
+                help="Directory or ZIP archive containing the source records",
+            )
             cmd.add_argument("--strict-evidence", action="store_true", help=strict_help)
     return p
 
@@ -67,8 +111,8 @@ def _verify(config, source, out, strict):
 
     audit, folder = deliver(config, source, out, strict=strict)
     print(
-        f"{audit['status']} | {audit['counts']['unique_observations']} unique observations | "
-        f"{audit['errors']} errors | {audit['warnings']} warnings"
+        f"{audit['status']} | Unique observations {audit['counts']['unique_observations']} | "
+        f"Errors {audit['errors']} | Warnings {audit['warnings']}"
     )
     print(f"Report: {folder / 'report.md'}")
     if audit["issues"]:
@@ -102,7 +146,7 @@ def main(argv=None):
         from .runner import worker
 
         if args.cmd == "demo":
-            print("Synthetic demonstration only. No model was run.")
+            print("This example uses synthetic coordinates and scores. No models were run.")
             stats = demo(args.out)
         else:
             if args.cmd in ("prepare", "run"):
@@ -112,7 +156,9 @@ def main(argv=None):
                     f"({plan['distinct_inputs']} distinct inputs)"
                 )
                 if not plan["jobs"]:
-                    print("No inputs meet min_methods. See support.tsv. No prediction is needed.")
+                    print(
+                        "No input met the specified method threshold. Method counts are available in support.tsv."
+                    )
                 if args.cmd == "prepare":
                     return 0
             if args.cmd == "worker":

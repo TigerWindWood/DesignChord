@@ -1,8 +1,7 @@
-"""Check that an anonymous record has not changed, using a separately held digest.
+"""Verify the integrity of anonymized study metadata against a reference digest.
 
-Input is a small JSON metadata object on stdin. No file path is accepted.
-This utility cannot infer labels or performance and does not verify file contents.
-"""
+The input is a JSON object read from standard input. The comparison covers the
+metadata only. It leaves the underlying files and study outcomes unexamined."""
 
 import argparse
 import hashlib
@@ -47,7 +46,7 @@ def check_record(record, anchor=None):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--anchor", help="Previously retained fingerprint from the same study")
+    p.add_argument("--anchor", help="Reference fingerprint retained separately for this study")
     a = p.parse_args()
     try:
         raw = sys.stdin.buffer.read(65537)

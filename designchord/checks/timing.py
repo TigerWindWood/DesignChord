@@ -1,4 +1,4 @@
-"""Audit pre-existing aggregate duration logs. No job execution or scheduling."""
+"""Compare paired run times under matched workloads and resource allocations."""
 
 import argparse
 import csv

@@ -1,4 +1,4 @@
-"""Measure single-chain C-alpha RMSD against every conformer in a reference ensemble."""
+"""Calculate Cα RMSD for each predicted structure relative to each reference conformer."""
 
 import argparse
 import statistics

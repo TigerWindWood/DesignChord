@@ -1,7 +1,6 @@
-"""Compare two descriptive standard errors in balanced nested samples.
+"""Compare standard errors across observations and clusters in a balanced design.
 
-This module does not infer biological replication. The caller defines the unit.
-"""
+The study design determines which observations constitute independent replicates."""
 
 import argparse
 import csv

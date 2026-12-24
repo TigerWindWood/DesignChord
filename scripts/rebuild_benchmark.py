@@ -1,4 +1,4 @@
-"""Rebuild the two numerical ProteinGym tables from a pinned pair of public CSV files."""
+"""Reconstruct the ProteinGym reference tables from the specified release of the source data."""
 
 import argparse
 import csv

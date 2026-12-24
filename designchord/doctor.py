@@ -1,4 +1,4 @@
-"""Local installation checks. Run external code only for an explicit AF3 probe."""
+"""Installation diagnostics and optional verification of the AF3 data pipeline."""
 
 import importlib
 import os
@@ -23,15 +23,15 @@ def _check_paths(opts):
     if len(cmd) > 1 and cmd[1].endswith(".py"):
         script = cwd / cmd[1]
         check(script.is_file() and os.access(script, os.R_OK), f"Unreadable AF3 script: {script}")
-    print("AF3 executable and working directory found")
+    print("The AF3 executable and working directory are accessible.")
     for key in ("model_dir", "db_dir"):
         if key not in opts:
-            print(f"AF3 {key} unspecified, skipping directory check")
+            print(f"No path was specified for AF3 {key}. The directory check was omitted.")
             continue
         path = Path(opts[key])
         check(path.is_dir() and os.access(path, os.R_OK | os.X_OK), f"Unreadable {key}: {path}")
         check(next(path.iterdir(), None) is not None, f"Empty {key}: {path}")
-        print(f"AF3 {key} readable and nonempty")
+        print(f"The AF3 {key} directory is readable and contains files or subdirectories.")
 
 
 def _probe(opts, out):
@@ -52,7 +52,7 @@ def _probe(opts, out):
     result = dest / name / f"{name}_data.json"
     validate_features(result, {"job": name, "proteins": {"A": "ACDEFG"}, "seeds": [1]})
     print(f"AF3 data-stage round trip passed: {result}")
-    print("MSA and template searches, weight loading and GPU inference were not tested.")
+    print("The test excludes MSA and template searches, parameter loading and GPU inference.")
 
 
 def diagnose(config=None, probe_dir=None):

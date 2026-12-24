@@ -1,4 +1,4 @@
-"""Replay the synthetic verification fixtures and the frozen public benchmark offline."""
+"""Reproduce the synthetic analyses and published ProteinGym summary statistics offline."""
 
 import argparse
 import json
@@ -22,17 +22,17 @@ def demo():
     registration = register("demo", "v1", ["item_A", "item_B"])
     require(
         registration["opened_inputs"] == 0 and not registration["content_verified"],
-        "bad registration",
+        "Identifier registration did not preserve the expected access restrictions",
     )
     summary, rows = audit(EX / "demo.json")
     require(
         [r["recomputed"] for r in rows] == [15, 25] and summary["differences"] == 0,
-        "wrong averages",
+        "The recalculated means differ from the reference values",
     )
-    print("PASS 1  labels only | 2 labels, 0 source files opened")
+    print("PASS  Registered two identifiers without reading source files.")
     for r in rows:
         print(
-            f"PASS 2  {r['set']} | row mean {r['raw_mean']:.3f} | equal-object mean {r['recomputed']:.3f}"
+            f"PASS  {r['set']} | mean across observations {r['raw_mean']:.3f} | mean across units {r['recomputed']:.3f}"
         )
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch)
@@ -51,9 +51,9 @@ def demo():
         changed, checks = audit(root / "config.json")
         require(
             changed["differences"] == 1 and checks[0]["abs_error"] == 1,
-            "incorrect aggregate not detected",
+            "The altered reference mean was not detected",
         )
-        print("PASS 3  intentional drift | 1 discrepancy caught, absolute error 1")
+        print("PASS  Detected the altered reference mean (absolute difference of 1).")
         write("reference", source("reference"))
         write("rows", source("rows").replace("holdout\tC", "holdout\tA"))
         try:
@@ -62,23 +62,25 @@ def demo():
             require("split leakage" in str(e), str(e))
         else:
             raise ValueError("intentional leakage undetected")
-        print("PASS 4  intentional overlap | object A flagged across partitions")
+        print("PASS  Detected unit A in both the development and holdout sets.")
     obj = json.loads((EX / "receipt_demo.json").read_text(encoding="utf8"))
     anchor = check_record(obj)["fingerprint"]
     require(check_record(obj, anchor)["metadata"] == "unchanged", "unexpected change")
     changed = check_record({**obj, "revision": "v2"}, anchor)
     require(
         changed["metadata"] == "changed" and changed["outcome"] == "not_evaluated",
-        "bad receipt",
+        "The modified metadata did not produce the expected verification status",
     )
-    print("PASS 5  altered metadata | changed, outcome not_evaluated")
+    print("PASS  Detected the metadata revision without examining study outcomes.")
     t = compare(EX / "times.tsv")
     require(
         t["matched"] == 2 and t["states"] == {"fresh": 4, "reused": 2, "failed": 1},
         "timing audit failed",
     )
-    print("PASS 6  synthetic timing | 2 matched pairs, 2 reused rows, 1 failed row")
-    print("DEMO_OK | synthetic checks only")
+    print(
+        "PASS  Timing comparison included two matched pairs and excluded two reused runs and one failed run."
+    )
+    print("DEMO_OK  All synthetic checks passed.")
 
 
 def reproduce(out):
@@ -99,9 +101,11 @@ def reproduce(out):
             benchmark["missing_values"],
         )
         == (21049, 97, 0, 17),
-        "public benchmark regression",
+        "The recalculated ProteinGym statistics differ from the reference results",
     )
-    print("PASS  ProteinGym | 97/97 summaries within tolerance | 17 missing cells")
+    print(
+        "PASS  All 97 ProteinGym summaries agree within tolerance. The source contains 17 missing values."
+    )
     result = {
         "benchmark": benchmark,
         "flat_mean_gap_over_0.01": sum(
@@ -121,12 +125,12 @@ def reproduce(out):
         require(
             (report["status"], observed, compared, report["model_invocations"])
             == (expected, count, checks, 0),
-            f"{name} regression, inspect {folder / 'report.md'}",
+            f"{name} deviates from the reference analysis. See {folder / 'report.md'}",
         )
         if name == "paired":
             require(
                 [i["code"] for i in report["issues"]] == ["evidence_unavailable"],
-                "unexpected evidence gap",
+                "The reported evidence gaps differ from those specified for this example",
             )
         print(f"{expected}  {name} | {observed} observations | {compared} comparisons")
         result["reports"][name] = {
@@ -139,7 +143,12 @@ def reproduce(out):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--out", type=Path, default=Path("runs/verification-demo"))
+    cli.add_argument(
+        "--out",
+        type=Path,
+        default=Path("runs/verification-demo"),
+        help="Directory for the verification reports and replay.json",
+    )
     args = cli.parse_args()
     try:
         reproduce(args.out)
