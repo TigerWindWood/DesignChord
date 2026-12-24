@@ -112,7 +112,7 @@ def demo_data():
     return tuple(("\n".join(data) + "\n").encode() for data in (p, y))
 
 
-def summary_rows(result):
+def summary_rows(result, scope):
     for endpoint, values in result.items():
         row = {key: val for key, val in values.items() if key != "methods"}
         for name, method in values["methods"].items():
@@ -120,6 +120,7 @@ def summary_rows(result):
             for key, val in method["available"].items():
                 row[f"{name}_{key}"] = val
             row[f"paired_{name}_loss"] = method["paired"]["loss"]
+        row["scope"] = scope
         row["endpoint"] = endpoint
         row["paired_n_exact"] = values["methods"]["a"]["paired"]["n_exact"]
         yield {k: "NA" if v is None else v for k, v in row.items()}
@@ -163,10 +164,10 @@ def assess(out, predictions=None, outcomes=None, demo=False, anchor=None):
     folder = out / "results"
     folder.mkdir(exist_ok=False)
     columns = (
-        "endpoint metric registered observations censored a_forecasts a_n a_n_exact a_loss "
+        "scope endpoint metric registered observations censored a_forecasts a_n a_n_exact a_loss "
         "a_lower_bound b_forecasts b_n b_n_exact b_loss b_lower_bound paired_n_exact "
         "paired_a_loss paired_b_loss paired_loss_a_minus_b comparison"
     )
-    table(folder / "metrics.tsv", columns, summary_rows(result))
+    table(folder / "metrics.tsv", columns, summary_rows(result, report["status"]))
     save(folder / "assessment.json", report)
     return report

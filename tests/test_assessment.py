@@ -40,6 +40,9 @@ class AssessmentTests(unittest.TestCase):
         data = json.loads((self.out / "results/assessment.json").read_text())
         self.assertEqual(set(data["endpoints"]), set(ENDPOINTS))
         self.assertEqual(data["status"], "SYNTHETIC")
+        results = (self.out / "results/metrics.tsv").read_text().splitlines()[1:]
+        self.assertEqual(len(results), 5)
+        self.assertTrue(all(line.startswith("SYNTHETIC\t") for line in results))
         with self.assertRaises(FileExistsError):
             assess(self.out, demo=True)
 
