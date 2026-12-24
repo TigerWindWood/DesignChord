@@ -78,7 +78,9 @@ An optional per-user file at `~/.config/designchord/af3-defaults.json` accepts a
 }
 ```
 
-The preparation step records the resolved settings in `plan.json`. The `seeds` field of each job gives its actual seed list, and `jobs.tsv` reports the expected number of structures for that job. Changes to a configuration file apply only to new plans. To reproduce an analysis, retain the original configuration, the plan and the versions of the external programs and model parameters.
+The preparation step records the resolved settings in `plan.json`. Each job's `seeds` field contains its seed list, and `jobs.tsv` reports the expected number of structures for that job. The command line and HTML report summarize the planned settings, showing a range when seed counts vary among inputs. For external results, this summary describes the analysis plan and cannot establish which settings produced the archived structures.
+
+Changes to a configuration file apply only to new plans. To reproduce an analysis, retain the original configuration, the plan and the versions of the external programs and model parameters.
 
 ## External design models
 

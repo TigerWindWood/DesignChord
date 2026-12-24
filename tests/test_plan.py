@@ -1,6 +1,8 @@
 """Plan construction, adapters and conservative method counting."""
 
+import contextlib
 import csv
+import io
 import os
 import sys
 import tempfile
@@ -8,8 +10,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from designchord.__main__ import main
 from designchord.io import command, read_json, save
-from designchord.plan import load_plan, prepare, validate_input
+from designchord.plan import load_plan, prepare, sampling_summary, validate_input
 from designchord.results import collect
 from designchord.runner import build_args
 
@@ -94,6 +97,30 @@ class PlanTests(unittest.TestCase):
             opts = self.plan()["af3"]
         self.assertEqual(opts["samples"], 8)
         self.assertEqual(opts["seeds"], [1, 2, 3, 4, 5])
+
+    def test_sampling_summary_uses_job_seeds_in_cli_and_report(self):
+        self.cfg["sources"].append({"path": str(EXAMPLES / "native_jobs/example.json")})
+        self.cfg["af3"] = {"seeds": [9], "samples": 1, "recycles": 4}
+        path = self.dir / "config.json"
+        save(path, self.cfg)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertEqual(main(["prepare", "-c", str(path), "-o", str(self.out)]), 0)
+        summary = "The plan specifies 1 to 2 seeds per input, 1 sample per seed and 4 recycles."
+        self.assertIn(summary, buf.getvalue())
+        save(self.defaults, {"recycles": 9})
+        collect(self.out)
+        self.assertIn(summary, (self.out / "report/index.html").read_text())
+
+    def test_sampling_summary_does_not_infer_modern_defaults_for_older_plans(self):
+        plan = {"jobs": {"example": {"seeds": [0]}}, "af3": {"samples": 2}}
+        self.assertEqual(
+            sampling_summary(plan),
+            "The plan specifies 1 seed per input, 2 samples per seed and the predictor's "
+            "default recycle count.",
+        )
+        plan["jobs"].clear()
+        self.assertEqual(sampling_summary(plan), "")
 
     def test_preserve_virtual_environment_executable(self):
         path = self.dir / "env/bin/python"

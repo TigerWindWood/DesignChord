@@ -141,7 +141,7 @@ def main(argv=None):
             return 0
 
         from .demo import demo
-        from .plan import prepare
+        from .plan import prepare, sampling_summary
         from .results import collect
         from .runner import worker
 
@@ -155,7 +155,9 @@ def main(argv=None):
                     f"Prepared {len(plan['jobs'])} jobs from {plan['proposals']} proposals "
                     f"({plan['distinct_inputs']} distinct inputs)"
                 )
-                if not plan["jobs"]:
+                if plan["jobs"]:
+                    print(sampling_summary(plan))
+                else:
                     print(
                         "No input met the specified method threshold. Method counts are available in support.tsv."
                     )

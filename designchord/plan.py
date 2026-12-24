@@ -109,6 +109,29 @@ def af_settings(raw, root):
     return opts
 
 
+def sampling_summary(plan):
+    """Describe the saved prediction plan, including any imported seed lists."""
+    opts = plan["af3"]
+    counts = {len(job["seeds"]) for job in plan["jobs"].values()}
+    if not counts:
+        return ""
+
+    def quantity(n, noun):
+        return f"{n} {noun}" if n == 1 else f"{n} {noun}s"
+
+    if len(counts) == 1:
+        seed_count = quantity(next(iter(counts)), "seed")
+    else:
+        seed_count = f"{min(counts)} to {max(counts)} seeds"
+    samples = quantity(opts["samples"], "sample")
+    recycles = (
+        quantity(opts["recycles"], "recycle")
+        if "recycles" in opts
+        else "the predictor's default recycle count"
+    )
+    return f"The plan specifies {seed_count} per input, {samples} per seed and {recycles}."
+
+
 def single(seq, opts):
     protein = {"id": "A", "sequence": sequence(seq)}
     if opts["mode"] == "msa_free":

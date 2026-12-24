@@ -3,6 +3,7 @@
 from html import escape
 
 from .io import writing
+from .plan import sampling_summary
 
 
 def render(dest, rows, stats, plan):
@@ -34,6 +35,8 @@ aside{margin-top:28px;padding:14px;background:#fff2d8;color:#6f4000;border-radiu
                 "<aside>Synthetic demonstration data. These values illustrate the report format and have no biological interpretation.</aside>"
             )
         f.write("<h1>Structural assessment of protein designs</h1>")
+        if rows and not demo:
+            f.write(f"<p>{escape(sampling_summary(plan))}</p>")
         if not rows:
             f.write(
                 "<aside>No inputs met the specified threshold for method overlap. The prediction set is empty.</aside>"
