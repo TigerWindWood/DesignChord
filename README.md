@@ -1,46 +1,44 @@
 # DesignChord
 
-**Multi-model protein design and structure-based validation**
+**Multi-model protein sequence design and structure-based validation**
 
-DesignChord uses multiple models to design protein sequences for a target backbone. It records which models proposed each sequence and uses AlphaFold 3 (AF3) to predict candidate structures. When a reference is available, DesignChord measures how closely each predicted backbone matches the design target.
+DesignChord integrates multiple protein sequence design models with AlphaFold 3 (AF3) to assess how closely predicted structures reproduce a target backbone. Each sequence remains linked to the method that generated it and, where available, to its reference structure.
 
-Reports show model agreement, prediction confidence and structural similarity separately. Each proposal remains linked to its source.
+The analysis distinguishes **sequence overlap** among design methods from **backbone recovery** for an individual sequence. If ProteinMPNN and ESM-IF1 propose the same sequence under identical prediction conditions, DesignChord retains both source records and evaluates a single AF3 input. Each reference structure receives a separate comparison.
 
-[Verify archived results](docs/verification.md) · [Configuration and outputs](docs/workflow.md) · [Example inputs](examples/)
+[Installation](docs/install.md) · [Methods and configuration](docs/workflow.md) · [Example inputs](examples/) · [Reproducibility](docs/verification.md)
+
+## Analytical framework
 
 ```mermaid
 flowchart TD
   R[RFdiffusion] --> B[Single-chain backbone]
-  P[Your PDB file] --> B
+  P[Reference PDB] --> B
   B --> M[ProteinMPNN]
   B --> E[ESM-IF1]
-  M --> S[Compare proposals]
+  M --> S[Sequence provenance and overlap]
   E --> S
   I[FASTA or table] --> S
-  S --> F[All or shared inputs]
-  J[Native AF3 jobs] --> F
+  S --> F[Distinct prediction inputs]
+  J[AF3 input files] --> F
   F --> A[AlphaFold 3]
-  X[Existing AF3 outputs] --> C[Check all samples]
+  X[Existing AF3 outputs] --> C[Sample-level assessment]
   A --> C
   F --> C
-  C --> O[Evidence tables and report]
+  C --> O[Structural metrics and provenance]
 ```
 
-## Verify archived results
+| Quantity | Definition | Interpretation |
+| --- | --- | --- |
+| Sequence overlap | Number of distinct design methods that produced the same prediction input | Agreement among design methods |
+| Backbone recovery | Root-mean-square deviation (RMSD) of corresponding Cα atoms after rigid-body superposition, in ångströms (Å) | Structural deviation from the design target |
+| Prediction confidence | pTM, ipTM for multichain inputs and mean Cα pLDDT | Confidence in the predicted structure or interface |
 
-From a checkout on Linux or macOS, replay the bundled examples with Python 3.10 or later. The verification commands use the standard library and run offline.
+For each input, DesignChord summarizes confidence and RMSD by taking the median across samples within each seed, then the median across seeds. These measures characterize predicted structures. Establishing folding, stability, binding or biological activity requires experimental evidence.
 
-```bash
-python3 scripts/reproduce_verification.py --out runs/verification-demo
-```
+## Installation and example analysis
 
-Start with `runs/verification-demo/replay.json`. It links to both reports. The instrument example should pass. The paired forecast example deliberately omits a certificate and should report `PASS_WITH_LIMITS`. The public ProteinGym check reproduces 97 published aggregate values within rounding tolerance.
-
-[Verification guide](docs/verification.md) · [Two-model example](examples/verification/paired/task.json) · [Example summary](examples/verification/paired/expected/summary.tsv) · [Numerical comparisons](examples/verification/paired/expected/comparisons.tsv)
-
-## Try it on a CPU
-
-Use Python 3.10 or newer on Linux or macOS. The example uses artificial coordinates and scores. It needs no model installation, GPU, database or network connection after package installation.
+The core package requires Python 3.10 or later on Linux or macOS. The example uses synthetic coordinates and confidence scores and runs offline on a CPU after installation.
 
 ```bash
 git clone https://github.com/TigerWindWood/DesignChord.git
@@ -53,82 +51,103 @@ designchord doctor
 designchord demo -o demo-run
 ```
 
-See [installation and diagnostics](docs/install.md) for a shared Python, an offline Conda cache, a slow network, and a CPU check of an existing AF3 installation.
+The [installation guide](docs/install.md) covers virtual environments, offline installation and diagnostics for an existing AF3 installation.
 
-Open [the generated report](#read-the-results) at `demo-run/run/report/index.html`. Five proposals collapse to three distinct inputs. Two methods proposed the same sequence, so one input is shared. The report accounts for all 12 synthetic samples.
+The example contains five sequence proposals corresponding to three distinct prediction inputs. Two methods propose the same sequence for one input. The HTML report at `demo-run/run/report/index.html` summarizes all 12 synthetic samples.
 
-## Start with your own candidates
+## Sequence provenance and model agreement
 
 ```bash
 designchord prepare -c examples/shared.json -o runs/first
 cat runs/first/support.tsv
 ```
 
-Replace [the example table](examples/proposals.tsv) with your own `method`, `id` and `sequence` columns. Optionally add `reference` for a PDB or mmCIF backbone. The table below shows what changes when only the method labels change.
+The [example table](examples/proposals.tsv) associates each `sequence` with a design `method` and record `id`. The optional `reference` column identifies the corresponding PDB or mmCIF structure.
 
-| Proposals for the same sequence | Distinct methods | Shared at the default threshold |
+For sequence-only inputs, an exact match requires identical sequences after case and whitespace normalization. For native AF3 inputs, the prediction context must also match. Each design method contributes at most once per input, regardless of the number of replicates or prediction seeds.
+
+| Source records for an identical input | Distinct methods | Meets the default threshold |
 | --- | ---: | --- |
-| Three samples from a single model | 1 | No |
-| Two samples from one model and one from another | 2 | Yes |
-| One proposal evaluated with many AF3 seeds | 1 | No |
+| Three replicates from one design model | 1 | No |
+| Two replicates from one model and one from a second model | 2 | Yes |
+| One sequence evaluated across multiple AF3 seeds | 1 | No |
 
-For plain sequences, agreement means **exact sequence identity** after removing whitespace and normalizing case. For native jobs, the AF3 context must match as well. Use consistent method names across runs. Related models can share biases, and an empty intersection is a valid result.
+The method count describes overlap in the sampled sequences. Related models may share biases, and an empty intersection does not imply poor backbone recovery.
 
-- [shared.json](examples/shared.json) selects only inputs supported by at least two methods. The complete proposal table remains available.
-- [prepare.json](examples/prepare.json) retains every input. This is the default if `shared_only` is omitted.
-- [native.json](examples/native.json) imports existing protein-only AF3 JSON jobs. An unlabelled job contributes no design vote.
-- [design.json](examples/design.json) calls external single-chain design tools. Supply your own backbone and executable paths.
-- [design_cpu.json](examples/design_cpu.json) exercises both sequence models with [a local CPU checkpoint](docs/workflow.md#check-both-sequence-engines-on-a-cpu).
-- [af3.json](examples/af3.json) connects an existing local AF3 installation. Use a fresh output directory with each new configuration.
+### Example configurations
 
-## Run or import AF3
+| Configuration | Scope |
+| --- | --- |
+| [prepare.json](examples/prepare.json) | All distinct prediction inputs, the default selection |
+| [shared.json](examples/shared.json) | Inputs proposed by at least two methods, with all proposals retained in the provenance table |
+| [native.json](examples/native.json) | Existing protein-only AF3 inputs, including complexes |
+| [design.json](examples/design.json) | External single-chain sequence design models |
+| [design_cpu.json](examples/design_cpu.json) | [CPU integration test](docs/workflow.md#check-both-sequence-engines-on-a-cpu) for ProteinMPNN and ESM-IF1 |
+| [af3.json](examples/af3.json) | A local AF3 installation |
 
-You can pass the selected JSON files in `runs/first/inputs/` to an existing AF3 installation and point the collector at its output root.
+## Structural assessment
+
+For predictions generated externally from `runs/first/inputs/`, the collector associates each AF3 output directory with the original input and its references.
 
 ```bash
 designchord collect -o runs/first --results /path/to/af3_outputs
 ```
 
-Alternatively, configure [the local runner](docs/workflow.md#running-predictions) and let DesignChord launch AF3.
+The [local workflow](docs/workflow.md#running-predictions) combines preparation, AF3 prediction and result collection in a single run.
 
 ```bash
 designchord run -c examples/af3.json -o runs/local
 ```
 
-The [Nextflow entry point](main.nf) splits data preparation and inference into separate processes per input. A CPU-only test exercises both stages with a stand-in executable.
+The [Nextflow workflow](main.nf) separates data preparation from inference. The following CPU test uses a simulated executable to check both stages and subsequent restart.
 
 ```bash
 nextflow run main.nf --settings tests/offline.json --out runs/smoke
 nextflow run main.nf --out runs/smoke
 ```
 
-## Read the results
+## Results and interpretation
 
-| File under the run directory | Question it answers |
+Paths below are relative to the run directory.
+
+| File | Contents |
 | --- | --- |
-| `support.tsv` | Which inputs did multiple methods propose, including those skipped before prediction? |
-| `report/index.html` | Did every planned sample pass file and identity checks? |
-| `report/shared.tsv` and `report/shared.fasta` | Which shared inputs have complete prediction records? |
-| `report/samples.tsv` | Which seed or sample failed, and why? |
-| `report/origins.tsv` and `report/recovery.tsv` | How closely did each prediction match its source backbone? |
-| `report/retry.txt` | Which jobs still need attention? |
+| `origins.tsv` and `support.tsv` | All proposals and the number of contributing methods per input, including inputs excluded before prediction |
+| `report/index.html` | Run summary, sample coverage and prediction confidence |
+| `report/candidates.tsv` | Method labels, completion status and summary statistics for each prediction input |
+| `report/samples.tsv` | Individual predictions indexed by job, seed and sample, with any validation errors |
+| `report/recovery.tsv` and `report/origins.tsv` | Sample-level Cα RMSD and its summary for each proposal and reference |
+| `report/shared.tsv` and `report/shared.fasta` | Complete results meeting the method threshold and their corresponding sequences |
+| `report/retry.txt` | Identifiers of jobs with missing, incomplete or invalid results |
 
-**Complete** means the expected files, identities and metrics passed the checks. **Shared** also requires enough design methods. Neither label establishes experimental folding, binding, stability or biological function. A candidate with low confidence or a clash can still be shared.
+A *complete* result contains every expected sample and passes the file, identity and numerical checks. A *shared* result also meets the method threshold. Neither designation imposes a confidence or RMSD cutoff. The [methods guide](docs/workflow.md#reading-external-results) describes how these quantities are calculated.
 
-For a single-chain NMR reference, [compare each prediction with the full ensemble](docs/workflow.md#compare-a-prediction-with-an-nmr-ensemble) to see how much the choice of conformer affects Cα RMSD.
+For an NMR reference, the [ensemble comparison](docs/workflow.md#compare-a-prediction-with-an-nmr-ensemble) reports the distribution of Cα RMSD across conformers, providing a measure of sensitivity to the choice of reference.
 
-## Scope and testing
+## Reproducibility and software verification
 
-DesignChord orchestrates external programs. The optional design path covers unconditioned single-chain backbones and single-chain sequence proposals. Existing unmodified protein complexes can be imported for AF3 checks. The package contains no model code, weights, databases or private cluster configuration.
+The [verification suite](docs/verification.md) checks archived observations, provenance and numerical summaries independently of model execution. It requires only the Python standard library.
+
+```bash
+python3 scripts/reproduce_verification.py --out runs/verification-demo
+```
+
+As a check on hierarchical aggregation, the [ProteinGym analysis](examples/verification/proteingym/README.md) reproduces all 97 published summary statistics in the reference table within rounding tolerance. This comparison concerns numerical reproducibility alone.
+
+The two synthetic examples illustrate a complete dataset and an archive with missing supporting documentation. `runs/verification-demo/replay.json` links to both reports. The [paired example](examples/verification/paired/task.json) includes a [summary table](examples/verification/paired/expected/summary.tsv) and [individual comparisons](examples/verification/paired/expected/comparisons.tsv).
+
+### Test suite
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-The default tests use synthetic coordinates, CLI fixtures and a frozen set of public benchmark statistics. They check file formats, provenance, per-seed aggregation, reference alignment, errors and restart behavior. An [optional integration test](docs/workflow.md#check-both-sequence-engines-on-a-cpu) runs two installed sequence models. Check AF3 separately on the target installation.
+The default suite covers input parsing, provenance, hierarchical aggregation, structural alignment and recovery from interrupted runs. The [model integration test](docs/workflow.md#check-both-sequence-engines-on-a-cpu) is optional and requires locally installed models.
 
-## Acknowledgements
+## Scope and attribution
 
-The modular workflow was inspired by [ProteinDJ](https://github.com/HardyLaboratory/proteindj) ([Silke et al., Protein Science, 2026](https://doi.org/10.1002/pro.70464)). DesignChord is an independent implementation. Please cite the tools you use and check their individual terms, including those for model parameters.
+DesignChord coordinates external programs. Its design interface supports unconditioned single-chain backbones and single-chain sequence design. The AF3 importer also accepts complexes containing unmodified protein chains. Model implementations, parameters, reference databases and site-specific configurations are distributed separately.
+
+The modular architecture draws on [ProteinDJ](https://github.com/HardyLaboratory/proteindj) ([Silke et al., *Protein Science*, 2026](https://doi.org/10.1002/pro.70464)). DesignChord is an independent implementation. When reporting a study, cite the software and models used and observe the terms governing each package and its parameters.
 
 [RFdiffusion](https://github.com/RosettaCommons/RFdiffusion) · [ProteinMPNN](https://github.com/dauparas/ProteinMPNN) · [ESM-IF1](https://github.com/facebookresearch/esm/tree/main/examples/inverse_folding) · [AlphaFold 3](https://github.com/google-deepmind/alphafold3) · [Nextflow](https://www.nextflow.io/)
