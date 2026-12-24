@@ -354,5 +354,85 @@ class InstrumentTests(Fixture):
             self.assertEqual(ctx.exception.code, 2)
 
 
+class PairedTests(Fixture):
+    source = EXAMPLES / "paired"
+
+    def setUp(self):
+        super().setUp()
+        self.cfg = self.source / "task.json"
+        self.data = self.source / "data"
+        self.files = {p.name: p.read_bytes() for p in self.data.iterdir()}
+
+    def test_per_model_columns_and_different_keys(self):
+        a, folder = deliver(self.cfg, self.data, self.out)
+        self.assertEqual(a["status"], "PASS_WITH_LIMITS")
+        self.assertEqual(a["model_invocations"], 0)
+        self.assertEqual(a["counts"]["by_kind"], {"alpha": 16, "beta": 16})
+        stats = rows((folder / "summary.tsv").read_bytes())
+        for name in ("summary.tsv", "comparisons.tsv"):
+            self.assertEqual(
+                (folder / name).read_bytes(), (self.source / "expected" / name).read_bytes()
+            )
+        self.assertEqual(len(stats), 8)
+        self.assertEqual(
+            stats[0],
+            {
+                "target": "bench-A",
+                "candidate": "cell-1",
+                "stored.alpha_ms": "11",
+                "stored.beta_ms": "15.5",
+            },
+        )
+        self.assertEqual(stats[4]["stored.beta_ms"], "23.5")
+        issues = rows((folder / "issues.tsv").read_bytes())
+        self.assertEqual([r["code"] for r in issues], ["evidence_unavailable"])
+
+    def test_strict_mode_rejects_missing_support(self):
+        a, first = deliver(self.cfg, self.data, self.out)
+        strict, second = deliver(self.cfg, self.data, self.out, strict=True)
+        self.assertNotEqual(first, second)
+        self.assertEqual(a["warnings"], 1)
+        self.rejects(strict, "evidence_unavailable", "calibration.txt")
+        self.assertEqual(strict["warnings"], 0)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(
+                main(
+                    [
+                        "verify",
+                        "--strict-evidence",
+                        "-c",
+                        str(self.cfg),
+                        "--input",
+                        str(self.data),
+                        "-o",
+                        str(self.out),
+                    ]
+                ),
+                2,
+            )
+
+    def test_duplicate_does_not_replace_missing_observation(self):
+        bad = rows(self.files["alpha.tsv"])
+        bad[0] = bad[1].copy()
+        self.files["alpha.tsv"] = encoded(bad)
+        audit, folder = deliver(self.cfg, self.as_zip(self.files), self.out)
+        self.rejects(audit, "duplicate_observation", "alpha.tsv")
+        self.rejects(audit, "missing_key", "alpha.tsv")
+        self.rejects(audit, "incomplete_group", "stored.tsv", "alpha_ms")
+        summary = rows((folder / "summary.tsv").read_bytes())
+        self.assertEqual(summary[0]["stored.alpha_ms"], "")
+        self.assertEqual(summary[0]["stored.beta_ms"], "15.5")
+        self.assertEqual(audit["counts"]["observation_rows"], 32)
+        self.assertEqual(audit["counts"]["unique_observations"], 31)
+
+    def test_foreign_zero_based_index(self):
+        bad = rows(self.files["beta.tsv"])
+        bad[0]["position"] = "0"
+        self.files["beta.tsv"] = encoded(bad)
+        audit, _ = deliver(self.cfg, self.as_zip(self.files), self.out)
+        self.rejects(audit, "unexpected_key", "beta.tsv")
+        self.rejects(audit, "missing_key", "beta.tsv")
+
+
 if __name__ == "__main__":
     unittest.main()

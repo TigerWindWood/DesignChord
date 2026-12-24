@@ -1,0 +1,17 @@
+target	candidate	run	draw	delay_ms
+bench-A	cell-1	R1	0	10
+bench-A	cell-1	R1	1	12
+bench-A	cell-2	R1	0	13
+bench-A	cell-2	R1	1	15
+bench-A	cell-3	R1	0	16
+bench-A	cell-3	R1	1	18
+bench-A	cell-4	R1	0	19
+bench-A	cell-4	R1	1	21
+bench-B	cell-1	R1	0	22
+bench-B	cell-1	R1	1	24
+bench-B	cell-2	R1	0	25
+bench-B	cell-2	R1	1	27
+bench-B	cell-3	R1	0	28
+bench-B	cell-3	R1	1	30
+bench-B	cell-4	R1	0	31
+bench-B	cell-4	R1	1	33

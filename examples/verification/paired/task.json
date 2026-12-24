@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "task": {
+    "id": "paired-forecasts",
+    "version": "1.0.0",
+    "definition": "Verify two synthetic latency forecasts for eight cells across two benches. The model exports use separate indexing conventions."
+  },
+  "checksum_manifest": "SHA256SUMS",
+  "tables": {
+    "registry": {
+      "file": "registry.tsv"
+    },
+    "alpha": {
+      "file": "alpha.tsv",
+      "constants": {
+        "kind": "alpha",
+        "source": "alpha_export"
+      }
+    },
+    "beta": {
+      "file": "beta.tsv",
+      "columns": {
+        "origin": "ticket",
+        "delay_ms": "latency"
+      },
+      "constants": {
+        "kind": "beta",
+        "source": "beta_export"
+      },
+      "resolve_entity_by": [
+        "origin"
+      ]
+    },
+    "stored": {
+      "file": "stored.tsv"
+    }
+  },
+  "registry": "registry",
+  "origins": [
+    {
+      "table": "registry",
+      "key": [
+        "origin"
+      ]
+    }
+  ],
+  "observations": [
+    "alpha",
+    "beta"
+  ],
+  "metrics": {
+    "delay_ms": {
+      "unit": "ms",
+      "min": "0",
+      "tolerance": "0.000001"
+    }
+  },
+  "kinds": {
+    "alpha": {
+      "category": "Synthetic forecast",
+      "axes": {
+        "run": "run ID",
+        "draw": "zero-based draw"
+      },
+      "key_axes": [
+        "run",
+        "draw"
+      ],
+      "plans": [
+        {
+          "levels": {
+            "run": [
+              "R1"
+            ],
+            "draw": [
+              "0",
+              "1"
+            ]
+          }
+        }
+      ],
+      "metrics": [
+        "delay_ms"
+      ]
+    },
+    "beta": {
+      "category": "Synthetic forecast",
+      "axes": {
+        "batch": "batch ID",
+        "position": "one-based slot"
+      },
+      "key_axes": [
+        "batch",
+        "position"
+      ],
+      "plans": [
+        {
+          "levels": {
+            "batch": [
+              "B4"
+            ],
+            "position": [
+              "1",
+              "2"
+            ]
+          }
+        }
+      ],
+      "metrics": [
+        "delay_ms"
+      ]
+    }
+  },
+  "summaries": [
+    {
+      "table": "stored",
+      "checks": [
+        {
+          "field": "alpha_ms",
+          "kind": "alpha",
+          "metric": "delay_ms",
+          "reduce": [
+            "draw",
+            "run"
+          ]
+        },
+        {
+          "field": "beta_ms",
+          "kind": "beta",
+          "metric": "delay_ms",
+          "reduce": [
+            "position",
+            "batch"
+          ]
+        }
+      ]
+    }
+  ],
+  "constraints": [
+    {
+      "table": "registry",
+      "count": 8,
+      "unique": [
+        [
+          "origin"
+        ]
+      ]
+    }
+  ],
+  "availability": [
+    {
+      "role": "Calibration certificate",
+      "paths": [
+        "calibration.txt"
+      ],
+      "limitation": "The fixture intentionally omits the certificate. Only the recorded numbers can be checked."
+    }
+  ],
+  "interpretation": [
+    "Each model retains its own indexing scheme. The two medians are displayed side by side for each cell. The forecasts have no ground-truth labels."
+  ]
+}

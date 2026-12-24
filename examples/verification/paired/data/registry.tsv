@@ -1,0 +1,9 @@
+target	candidate	origin
+bench-A	cell-1	log-01
+bench-A	cell-2	log-02
+bench-A	cell-3	log-03
+bench-A	cell-4	log-04
+bench-B	cell-1	log-05
+bench-B	cell-2	log-06
+bench-B	cell-3	log-07
+bench-B	cell-4	log-08

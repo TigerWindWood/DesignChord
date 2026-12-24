@@ -1,0 +1,17 @@
+file	row	key	field	metric	unit	stored	recomputed	delta	tolerance	passed
+stored.tsv	2	"[""bench-A"",""cell-1""]"	alpha_ms	delay_ms	ms	11	11	0	0.000001	True
+stored.tsv	2	"[""bench-A"",""cell-1""]"	beta_ms	delay_ms	ms	15.5	15.5	0.0	0.000001	True
+stored.tsv	3	"[""bench-A"",""cell-2""]"	alpha_ms	delay_ms	ms	14	14	0	0.000001	True
+stored.tsv	3	"[""bench-A"",""cell-2""]"	beta_ms	delay_ms	ms	17.5	17.5	0.0	0.000001	True
+stored.tsv	4	"[""bench-A"",""cell-3""]"	alpha_ms	delay_ms	ms	17	17	0	0.000001	True
+stored.tsv	4	"[""bench-A"",""cell-3""]"	beta_ms	delay_ms	ms	19.5	19.5	0.0	0.000001	True
+stored.tsv	5	"[""bench-A"",""cell-4""]"	alpha_ms	delay_ms	ms	20	20	0	0.000001	True
+stored.tsv	5	"[""bench-A"",""cell-4""]"	beta_ms	delay_ms	ms	21.5	21.5	0.0	0.000001	True
+stored.tsv	6	"[""bench-B"",""cell-1""]"	alpha_ms	delay_ms	ms	23	23	0	0.000001	True
+stored.tsv	6	"[""bench-B"",""cell-1""]"	beta_ms	delay_ms	ms	23.5	23.5	0.0	0.000001	True
+stored.tsv	7	"[""bench-B"",""cell-2""]"	alpha_ms	delay_ms	ms	26	26	0	0.000001	True
+stored.tsv	7	"[""bench-B"",""cell-2""]"	beta_ms	delay_ms	ms	25.5	25.5	0.0	0.000001	True
+stored.tsv	8	"[""bench-B"",""cell-3""]"	alpha_ms	delay_ms	ms	29	29	0	0.000001	True
+stored.tsv	8	"[""bench-B"",""cell-3""]"	beta_ms	delay_ms	ms	27.5	27.5	0.0	0.000001	True
+stored.tsv	9	"[""bench-B"",""cell-4""]"	alpha_ms	delay_ms	ms	32	32	0	0.000001	True
+stored.tsv	9	"[""bench-B"",""cell-4""]"	beta_ms	delay_ms	ms	29.5	29.5	0.0	0.000001	True
