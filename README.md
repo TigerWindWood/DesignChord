@@ -8,6 +8,17 @@ Two complementary measures describe the results. **Sequence overlap** counts the
 
 [Installation](docs/install.md) · [Methods and configuration](docs/workflow.md) · [Example inputs](examples/) · [Reproducibility](docs/verification.md)
 
+## Evaluating previously recorded results
+
+The [retrospective assessment](docs/assessment.md) compares masked forecasts with matched observations across five endpoints. The first example uses synthetic values. The second verifies published soluble expression results on a single test set. Both run offline from a source checkout with Python 3.10 or later.
+
+```bash
+python -m designchord assess --demo -o runs/assessment-demo
+python -m scripts.assess_controls -o runs/published-expression
+```
+
+The tables distinguish available observations, paired coverage and error. Missing comparisons remain undefined. These commands do not generate property predictions.
+
 ## Analytical framework
 
 ```mermaid
@@ -134,7 +145,15 @@ The optional [example table](examples/biophysics.tsv) contains synthetic observa
 designchord collect -o demo-run/run --biophysics examples/biophysics.tsv
 ```
 
+To inspect archived observations independently of the structures, supply a registry of inputs and a new output directory. The [archive report](docs/workflow.md#independent-review-of-an-archive) separates prediction values and model scope from experimental values and assay conditions. It retains unreported endpoints in the denominator.
+
+```bash
+designchord evidence --input demo-run/run --biophysics examples/biophysics.tsv -o demo-evidence
+```
+
 ## Reproducibility and software verification
+
+The [ensemble panel](examples/verification/ensembles/) checks Cα superposition against a second numerical implementation using eight deposited NMR ensembles and four single-model controls.
 
 The [verification suite](docs/verification.md) checks archived observations, provenance and numerical summaries independently of model execution. It requires only the Python standard library.
 
@@ -145,6 +164,14 @@ python3 scripts/reproduce_verification.py --out runs/verification-demo
 As a check on hierarchical aggregation, the [ProteinGym analysis](examples/verification/proteingym/README.md) reproduces all 97 published summary statistics in the reference table within rounding tolerance. This comparison concerns numerical reproducibility alone.
 
 The two synthetic examples illustrate a complete dataset and an archive with missing supporting documentation. `runs/verification-demo/replay.json` links to both reports. The [paired example](examples/verification/paired/task.json) includes a [summary table](examples/verification/paired/expected/summary.tsv) and [individual comparisons](examples/verification/paired/expected/comparisons.tsv).
+
+### Release validation
+
+Run the [combined verification procedure](docs/verification.md#release-validation) from a source checkout. It records passing, failing and skipped tests separately. The [experimental archives](examples/verification/biophysics/) and the [NMR panel](examples/verification/ensembles/) are optional independent checks.
+
+```bash
+python -m scripts.validate_release --out runs/validation
+```
 
 ### Test suite
 

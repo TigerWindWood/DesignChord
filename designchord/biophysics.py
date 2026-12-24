@@ -48,7 +48,8 @@ def _records(data, jobs):
             check(value[0] not in "=+-@", f"{label}. Invalid category")
         else:
             try:
-                number = float(value)
+                # Retain the inequality in the original record. A bound is not a point estimate.
+                number = float(value[1:] if value[0] in "<>≤≥" else value)
             except ValueError as exc:
                 raise ValueError(f"{label}. Expected a number or the unit 'category'") from exc
             check(math.isfinite(number), f"{label}. Nonfinite value")

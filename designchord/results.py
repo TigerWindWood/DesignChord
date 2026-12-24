@@ -9,7 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
-from .biophysics import COLUMNS, COVERAGE, biophysical_evidence
+from .biophysics import biophysical_evidence
+from .evidence_report import write_evidence
 from .io import check, digest, lock, read_json, save, table, writing
 from .plan import load_plan, validate_input
 from .structure import contents, inspect, one_chain, rmsd
@@ -318,8 +319,7 @@ def collect(out, results=None, *, biophysics=None):
             for r in summaries:
                 if r["status"] != "complete":
                     f.write(r["job"] + "\n")
-        table(dest / "biophysics.tsv", COLUMNS, records)
-        table(dest / "biophysics_coverage.tsv", COVERAGE, evidence["coverage"])
+        write_evidence(dest, dict.fromkeys(plan["jobs"], ""), records, evidence, synthetic=synthetic)
         stats = dict(
             plan_id=plan["plan_id"],
             biophysics=evidence,

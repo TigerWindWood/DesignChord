@@ -1,6 +1,7 @@
 """Command-line interface for DesignChord."""
 
 import argparse
+import csv
 import json
 import sys
 from pathlib import Path
@@ -53,6 +54,31 @@ def parser():
     )
     strict_help = "Treat missing supporting material as an error"
     verify.add_argument("--strict-evidence", action="store_true", help=strict_help)
+    assess = sub.add_parser(
+        "assess", help="Compare archived, anonymous forecasts against experimental observations"
+    )
+    mode = assess.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--demo", action="store_true", help="Run a synthetic example offline")
+    mode.add_argument("--predictions", type=Path, help="Fixed anonymous forecast TSV")
+    assess.add_argument("--outcomes", type=Path, help="Observation TSV for the second stage")
+    assess.add_argument("--anchor", help="Fingerprint retained independently at registration")
+    assess.add_argument("-o", "--out", type=Path, required=True, help="Assessment directory")
+    evidence = sub.add_parser(
+        "evidence", help="Assess archived biophysical observations independently of structure files"
+    )
+    evidence.add_argument(
+        "--input",
+        type=Path,
+        required=True,
+        help="Registry TSV or a directory with jobs.tsv or mapping.tsv",
+    )
+    evidence.add_argument(
+        "--biophysics",
+        type=Path,
+        help="Observation table (default: biophysics.tsv beside the registry)",
+    )
+    evidence.add_argument("--synthetic", action="store_true", help="Identify a synthetic dataset")
+    evidence.add_argument("-o", "--out", type=Path, required=True, help="New report directory")
     for name, detail in (
         ("demo", "Generate an example report from synthetic data"),
         ("prepare", "Record sequence provenance and prepare structure prediction inputs"),
@@ -85,13 +111,14 @@ def parser():
                 action="store_true",
                 help="Preserve the previous output when a new result passes validation",
             )
-        if name == "collect":
+        if name in ("collect", "run"):
             cmd.add_argument(
                 "--biophysics",
                 type=Path,
                 metavar="TSV",
                 help="Report existing measurements and predictions of biophysical properties",
             )
+        if name == "collect":
             mode = cmd.add_mutually_exclusive_group()
             mode.add_argument(
                 "--results",
@@ -130,6 +157,21 @@ def main(argv=None):
     cli = parser()
     args = cli.parse_args(argv)
     try:
+        if args.cmd == "assess":
+            from .checks.assessment import assess
+
+            report = assess(args.out, args.predictions, args.outcomes, args.demo, args.anchor)
+            print(f"{report['status']} | Fingerprint {report['fingerprint']}")
+            if "endpoints" in report:
+                print((args.out / "results" / "metrics.tsv").read_text(encoding="utf-8"), end="")
+            return 0
+        if args.cmd == "evidence":
+            from .evidence_report import archive
+
+            stats = archive(args.input, args.out, args.biophysics, synthetic=args.synthetic)
+            print(f"{stats['jobs']} inputs | {stats['biophysics']['records']} observations")
+            print(f"Report: {args.out / 'index.html'}")
+            return 0
         if args.cmd == "verify":
             return _verify(args.config, args.input, args.out, args.strict_evidence)
         if args.cmd == "collect" and (
@@ -185,7 +227,7 @@ def main(argv=None):
         report = args.out / ("run" if args.cmd == "demo" else "") / "report"
         print(f"Report: {report / 'index.html'}")
         return 0 if stats["complete"] == stats["jobs"] else 2
-    except (OSError, ValueError, KeyError, TypeError, RuntimeError, ImportError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError, ImportError, csv.Error) as exc:
         print(f"DesignChord: {exc}", file=sys.stderr)
         return 1
 

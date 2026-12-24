@@ -190,13 +190,35 @@ Supply a UTF-8, tab-delimited file with the following eight columns. Column orde
 | `job` | Exact input identifier from `jobs.tsv`. An input can represent several sequence proposals. |
 | `property` | One of `solubility`, `soluble_expression`, `aggregation`, `thermal_stability` or `oligomeric_state`. |
 | `evidence` | `measured` for an experimental observation or `predicted` for a previously computed estimate. |
-| `value` | A finite number or a text label for a categorical result. Omit the entire row for an unavailable observation. |
+| `value` | A finite number, a one-sided bound with a leading `<`, `>`, `≤` or `≥`, or a text label for a categorical result. Omit the entire row for an unavailable observation. |
 | `unit` | Reported physical unit, `score` for a model-specific scale or `category` for a text label. |
 | `context` | Experimental conditions, expression system or the scope of a prediction. Identify the construct or chain if the input contains multiple components. |
 | `source` | Traceable assay record, publication reference or model name and version. |
 | `replicate` | Identifier for a distinct observation within a given input, property, evidence type, context and source. |
 
+An assay that reports an aggregation onset above the upper limit of 90 °C contributes one observation with value `>90` and unit `°C`. The inequality is preserved. The observation contributes to coverage, but its exact onset temperature remains unknown.
+
 The importer rejects unknown inputs, duplicate observation identifiers and incomplete records before replacing the previous report. Keep the source file outside the report directory. Supply it on each collection that should include these observations. Collecting without the option clears earlier annotations from the regenerated report and leaves the original source file intact.
+
+### Independent review of an archive
+
+The `evidence` command requires only the Python standard library. An input directory must contain exactly one registry named `jobs.tsv` or `mapping.tsv`. A registry file can also be supplied directly. Each row must contain a unique `job` identifier. The optional `candidate` column provides a second unique label. The report retains all registered inputs, including those with no structure or observation.
+
+```bash
+python -m designchord evidence --input runs/evidence-demo/run \
+    --biophysics examples/biophysics.tsv -o runs/independent-review
+```
+
+Without an explicit observation file, the command reads `biophysics.tsv` beside the registry if present. This convention keeps the source separate from earlier generated reports. With no observation table, the report records all endpoints as unreported. A new destination prevents replacement of previous results. Supply `--synthetic` for simulated data. The command also recognizes the demonstration flag in a plan adjacent to `jobs.tsv`.
+
+| Output | Interpretation |
+| --- | --- |
+| `index.html` | Separate sections for reported model predictions, experimental results and coverage by input. The model scope is supplied by the source. Its applicability has not been independently established. |
+| `predictions.tsv` and `measurements.tsv` | Separate subsets of the original observations with source, context, scale and replicate labels. |
+| `biophysics_by_input.tsv` | Counts of each evidence type for every combination of input and endpoint. Zero counts indicate an absence of records. |
+| `status.json` | Registry and observation digests, synthetic status, coverage and the number of model invocations, which is always zero for this command. |
+
+The final reporting stages of `run` and `collect` accept the same explicit `--biophysics` table. Each writes the detailed view to `report/biophysics.html` and links it from the structural summary. No model is fitted or evaluated by the evidence reporter.
 
 ### Interpretation of coverage
 

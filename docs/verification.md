@@ -6,6 +6,22 @@ The `verify` command assesses the completeness and numerical reproducibility of 
 
 The scope of the evidence matters. A numerical match establishes that the supplied observations reproduce a reported value under the specified aggregation rule. It cannot establish the accuracy of a prediction or the independence of the observations.
 
+## Release validation
+
+From the repository root, `python -m scripts.validate_release -o runs/validation` runs the test suite, recalculates the published soluble expression summary statistics and reproduces the reference analyses below. Each invocation requires a new destination. The suite isolates the user configuration during testing. Installed-model tests retain their existing eligibility rules.
+
+The optional external checks use the archived files described in the [NMR panel](../examples/verification/ensembles/) and the converted records from the [experimental cohort analysis](../examples/verification/biophysics/). The optional registry supplies a further independent cohort. The evidence reporter accepts a separate `--biophysics` observation table for that registry.
+
+```bash
+python -m scripts.validate_release -o runs/validation-extended \
+  --ensembles /path/to/pdb-files --cohorts runs/cohorts \
+  --registry /path/to/archive/mapping.tsv
+```
+
+The machine-readable result in `validation.json` records dependency versions, the Git revision when available, the number of tests and the identity and reason for each skip. A value of `null` denotes an optional panel that was not requested. A successful run with skipped tests is reported as `PASS_WITH_SKIPS`. An exception during a check records `FAIL` and terminates the command with a nonzero exit status. An interrupted run can leave an `INCOMPLETE` marker. Inspect `tests.log`, `tests.json` and `replay.log` for the underlying checks.
+
+The validation separates three questions. Software regression tests examine data processing. Numerical comparisons examine reproducibility of stored quantities. Experimental records describe the availability and provenance of endpoint measurements. None of these checks estimates the accuracy of a newly fitted predictor.
+
 ## Reference analyses
 
 The examples run from the repository root on Linux or macOS with Python 3.10 or later. They use the standard library and require no installation.
