@@ -166,6 +166,44 @@ Sample records remain available in `report/samples.tsv` when a job is incomplete
 
 Run directories may contain unpublished sequences, absolute paths and configuration details. Review these records before sharing them.
 
+## Biophysical evidence
+
+Backbone recovery quantifies structural agreement. Experimental characterization addresses additional properties that a structural comparison alone cannot establish. For example, a [retrospective analysis of 614 designed monomers](https://pmc.ncbi.nlm.nih.gov/articles/PMC12817478/) identified insolubility and aggregation as major sources of experimental failure. Some soluble monomers also lacked the intended secondary structure.
+
+DesignChord records five endpoints separately. **Solubility** refers to the amount of protein in solution under stated conditions. **Soluble expression** describes the outcome of a particular expression system and assay. The [distinction matters when interpreting prediction scores](https://doi.org/10.1093/bioinformatics/btaa1102). **Aggregation**, **thermal stability** and **oligomeric state** provide additional evidence about the material under study. The expected oligomeric state depends on the biological system.
+
+### Observation table
+
+The `--biophysics` option imports existing records during collection. It can accompany `--results` for archived structures. Collection performs no new property predictions and leaves all structural summaries, method counts and inclusion criteria unchanged.
+
+```bash
+designchord demo -o runs/evidence-demo
+designchord collect -o runs/evidence-demo/run --biophysics examples/biophysics.tsv
+```
+
+The [synthetic example](../examples/biophysics.tsv) contains six records for three inputs. Two replicate solubility measurements and a predicted score refer to one input. The coverage table counts that input once under **Both**. The measured value of zero for soluble expression counts as an observation. Thermal stability remains unreported for all three inputs.
+
+Supply a UTF-8, tab-delimited file with the following eight columns. Column order is flexible. Each row describes one observation.
+
+| Field | Meaning |
+| --- | --- |
+| `job` | Exact input identifier from `jobs.tsv`. An input can represent several sequence proposals. |
+| `property` | One of `solubility`, `soluble_expression`, `aggregation`, `thermal_stability` or `oligomeric_state`. |
+| `evidence` | `measured` for an experimental observation or `predicted` for a previously computed estimate. |
+| `value` | A finite number or a text label for a categorical result. Omit the entire row for an unavailable observation. |
+| `unit` | Reported physical unit, `score` for a model-specific scale or `category` for a text label. |
+| `context` | Experimental conditions, expression system or the scope of a prediction. Identify the construct or chain if the input contains multiple components. |
+| `source` | Traceable assay record, publication reference or model name and version. |
+| `replicate` | Identifier for a distinct observation within a given input, property, evidence type, context and source. |
+
+The importer rejects unknown inputs, duplicate observation identifiers and incomplete records before replacing the previous report. Keep the source file outside the report directory. Supply it on each collection that should include these observations. Collecting without the option clears earlier annotations from the regenerated report and leaves the original source file intact.
+
+### Interpretation of coverage
+
+In `report/biophysics.tsv`, individual values retain their units, context, source and replicate identifiers. The HTML report and `report/biophysics_coverage.tsv` give mutually exclusive counts of inputs with measurements alone, predictions alone, both, or neither. The denominator includes all planned inputs, including those with incomplete structural results. The source file's SHA-256 digest is recorded in `report/status.json` under `biophysics.source_sha256`.
+
+**Both** indicates that both forms of evidence exist. They may refer to different conditions or scales. Coverage alone says nothing about agreement or predictive accuracy. The report keeps these outcomes separate and assigns no composite score. A claim of improved prediction requires independent experimental outcomes and a comparison against the same structural baseline on the same held-out inputs.
+
 ## Compare a prediction with an NMR ensemble
 
 The [ensemble comparison](../scripts/compare_ensemble.py) quantifies sensitivity to the choice of reference conformer. It accepts one multi-model PDB or mmCIF reference and one or more single-model predictions with distinct filenames. The analysis uses existing coordinates and leaves method counts unchanged.

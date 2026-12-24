@@ -1,0 +1,7 @@
+job	property	evidence	value	unit	context	source	replicate
+dc_dc6fdd22c6136f8c0e52	solubility	measured	1.2	mg/mL	synthetic condition A	fixture-assay	1
+dc_dc6fdd22c6136f8c0e52	solubility	measured	1.4	mg/mL	synthetic condition A	fixture-assay	2
+dc_dc6fdd22c6136f8c0e52	solubility	predicted	0.6	score	synthetic model scope	fixture-model-v1	1
+dc_b96f2f78a6329e2a19bb	soluble_expression	measured	0	percent	synthetic expression system	fixture-expression	1
+dc_873286924d3fd24e8b8f	aggregation	predicted	0.4	score	synthetic model scope	fixture-model-v1	1
+dc_b96f2f78a6329e2a19bb	oligomeric_state	measured	monomer	category	synthetic condition B	fixture-state	1

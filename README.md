@@ -117,11 +117,22 @@ Paths below are relative to the run directory.
 | `report/samples.tsv` | Individual predictions indexed by job, seed and sample, with any validation errors |
 | `report/recovery.tsv` and `report/origins.tsv` | Sample-level Cα RMSD and its summary for each proposal and reference |
 | `report/shared.tsv` and `report/shared.fasta` | Complete results meeting the method threshold and their corresponding sequences |
+| `report/biophysics.tsv` and `report/biophysics_coverage.tsv` | Reported measurements and predictions, with the number of inputs assessed for each property |
 | `report/retry.txt` | Identifiers of jobs with missing, incomplete or invalid results |
 
 A *complete* result contains every expected sample and passes the file, identity and numerical checks. A *shared* result also meets the method threshold. Neither designation imposes a confidence or RMSD cutoff. The [methods guide](docs/workflow.md#reading-external-results) describes how these quantities are calculated.
 
 For an NMR reference, the [ensemble comparison](docs/workflow.md#compare-a-prediction-with-an-nmr-ensemble) reports the distribution of Cα RMSD across conformers, providing a measure of sensitivity to the choice of reference.
+
+### Biophysical evidence
+
+A close structural match leaves several experimental questions open. Does the protein remain soluble under the conditions of interest? Does it form the intended oligomeric state? The [biophysical evidence report](docs/workflow.md#biophysical-evidence) distinguishes measurements from predictions for each property. It also identifies gaps in coverage.
+
+The optional [example table](examples/biophysics.tsv) contains synthetic observations for the offline demonstration. Importing this table updates the report without rerunning the models.
+
+```bash
+designchord collect -o demo-run/run --biophysics examples/biophysics.tsv
+```
 
 ## Reproducibility and software verification
 
