@@ -1,10 +1,14 @@
-# Install and check DesignChord
+# Installation and environment checks
 
-Run these commands from the checkout. Use a fresh environment for DesignChord and keep each model in its existing runtime. Load the site's Conda or Python module first when needed. Keep machine-specific settings in a private file such as `examples/local.json`.
+[Overview](../README.md) · [Workflow reference](workflow.md) · [Verification of archived results](verification.md)
 
-## Conda
+DesignChord runs on Linux and macOS with Python 3.10 or later. The core environment handles data processing and reporting. External models retain their own software environments.
 
-[environment.yml](../environment.yml) installs the CPU dependencies and build tools. This environment does not include model code, model weights, Java or Nextflow.
+The commands below assume the repository root as the working directory. On a shared system, load the appropriate Python or Conda module first. Keep local paths in a private configuration file such as `examples/local.json`.
+
+## Core environment
+
+The [Conda specification](../environment.yml) includes the CPU dependencies and build tools. Model software, model parameters, Java and Nextflow are separate dependencies.
 
 ```bash
 conda env create -p "$PWD/.conda" -f environment.yml
@@ -15,13 +19,15 @@ designchord doctor
 designchord demo -o runs/demo
 ```
 
-If you already have a compatible Python 3.10 or newer, you can instead create a private environment with `python3 -m venv .venv`, activate it with `source .venv/bin/activate`, then use `python -m pip install .`.
+With an existing Python installation, a virtual environment is also sufficient. Create it with `python3 -m venv .venv`, activate it with `source .venv/bin/activate` and install the package with `python -m pip install .`.
 
-## Offline Conda cache
+## Offline installation from a Conda cache
 
-When the solver has no usable index, you can rebuild a small subset of a trusted environment from its existing archives. Use the same operating system, CPU architecture and compatible system libraries. Use this only with a trusted prefix and caches. Explicit installation skips dependency solving. The helper follows Conda dependency records, skips virtual packages, and verifies the SHA-256 of each archive before writing a local manifest. Missing records or archives stop the export. Keep the manifest private.
+If the package index is unavailable, `scripts/conda_cache.py` can reconstruct a subset of a trusted Conda environment from cached archives. The source and destination must share an operating system and CPU architecture and have compatible system libraries.
 
-Set `SOURCE_PREFIX` to the original environment and `PACKAGE_CACHE` to its package cache. Repeat `--cache` if your site has more than one. The requested packages must be installed by Conda in the source environment. Pip-only packages need a wheelhouse. The example uses a local wheelhouse for the runtime dependencies.
+The script resolves dependencies from installed Conda records, excludes virtual packages and verifies the SHA-256 digest of each archive. A missing record or archive stops the export. The resulting manifest contains local paths and specifies exact packages, so Conda skips dependency resolution during installation. Keep this file private.
+
+`SOURCE_PREFIX` identifies the source environment and `PACKAGE_CACHE` its package cache. Multiple caches can be specified by repeating `--cache`. The export covers only Conda-managed packages. The example below obtains the remaining dependencies from a local directory of Python wheels.
 
 ```bash
 umask 077
@@ -34,11 +40,13 @@ python -m pip check
 designchord doctor
 ```
 
-Include `numpy gemmi zstandard` after `wheel` if all three packages are Conda-managed in the source environment. With all dependencies installed, you can omit `--find-links "$WHEELHOUSE"`. Check that the source contains Python 3.10 or newer and setuptools 66 or newer.
+If Conda manages all three runtime dependencies, append `numpy gemmi zstandard` to the package list after `wheel`. Once all dependencies are present, `--find-links "$WHEELHOUSE"` is unnecessary. The source environment must include Python 3.10 or later and setuptools 66 or later.
 
-## Slow network
+## Installation from prebuilt wheels
 
-On a compatible machine with the same Python minor version and platform, prepare wheels in an empty folder. Check the architecture with `uname -m`. A GPU model name does not identify the host CPU. If needed, set `TRUSTED_INDEX` to your organization's HTTPS package mirror for this command. Pip verifies TLS by default. Avoid mixing indexes.
+Prepare the wheels on a machine with the same Python minor version, operating system and CPU architecture as the destination. Check the host architecture with `uname -m`. The GPU model alone does not identify the host architecture.
+
+The command below uses a single package index. To use an institutional mirror, set `TRUSTED_INDEX` to its HTTPS URL. The default is PyPI.
 
 ```bash
 mkdir wheelhouse
@@ -47,17 +55,24 @@ PIP_CONFIG_FILE=/dev/null PIP_EXTRA_INDEX_URL= \
   --wheel-dir wheelhouse .
 ```
 
-Copy the wheelhouse to the destination, activate a fresh compatible Conda environment with pip, and run `python -m pip install --no-index --find-links wheelhouse designchord`. Keep the wheels outside version control.
+Transfer the `wheelhouse` directory to the destination and activate a compatible environment with pip. Install the package with `python -m pip install --no-index --find-links wheelhouse designchord`. Exclude the wheel archives from version control.
 
-## Test an existing AF3 installation
+## Diagnostics for an existing AlphaFold 3 installation
 
-Set `AF3_PYTHON`, `AF3_ROOT`, `AF3_MODELS` and `AF3_DATABASES` to your own paths before using [the example](../examples/af3.json). If your installation needs environment activation or shared modules, `AF3_PYTHON` can point to an executable wrapper that activates that environment and forwards all arguments to its Python interpreter. Only use trusted configurations.
+The [example configuration](../examples/af3.json) refers to four site-specific variables, `AF3_PYTHON`, `AF3_ROOT`, `AF3_MODELS` and `AF3_DATABASES`. Where module loading or environment activation is necessary, `AF3_PYTHON` may identify an executable wrapper that forwards its arguments to the intended interpreter. Use only trusted configurations.
 
 ```bash
 designchord doctor -c examples/af3.json
 designchord doctor -c examples/af3.json --af3-cpu-test runs/af3-check
 ```
 
-The first command imports the three core libraries and checks the configured executable, working directory and any supplied data directories. It does not execute the model command or inventory the databases. The second uses the configured runner, including its extra arguments, with a synthetic six-residue monomer, one seed, empty MSAs and an empty template list. It requests the data stage only, hides CUDA devices, and limits the subprocess to 120 seconds. The check validates chain identity, seed and feature fields in the returned JSON. It never runs the design engines or reads the configured proposal files. Use a new directory each time. Check `runner.log` there for failures.
+| Diagnostic | Coverage | Limitations |
+| --- | --- | --- |
+| `doctor -c` | Imports the three core libraries and checks the executable, working directory and configured data directories. | Checks paths without invoking AF3 or inspecting individual database records. |
+| `doctor -c … --af3-cpu-test` | Checks the chain identity, seed and feature fields returned by the AF3 data pipeline for a synthetic six-residue monomer. | Uses one seed, empty alignments and an empty template list. The test covers neither database searches nor GPU inference. |
 
-An installation can pass this check and still fail database searches or GPU inference. Test those on a suitable compute node with your authorized resources. For the CPU regression suite, run `python -m unittest discover -s tests -v`. With Nextflow and Java available, run `bash tests/smoke_nextflow.sh` to exercise an external test double, restart, filtering, an empty intersection and error handling.
+The CPU test uses the configured runner and its additional arguments. It hides CUDA devices and imposes a 120-second timeout. The test uses a new directory for each invocation and records diagnostics in `runner.log`. It leaves the design programs and user-supplied proposal files untouched.
+
+## Software tests
+
+Run `python -m unittest discover -s tests -v` for the regression suite. With Java and Nextflow installed, `bash tests/smoke_nextflow.sh` checks execution and restart using a simulated external program. The cases include input filtering, an empty intersection between methods and error handling.

@@ -1,18 +1,20 @@
-# Running DesignChord
+# Workflow and analytical methods
 
-[Overview](../README.md) · [Verify archived results](verification.md)
+[Overview](../README.md) · [Installation](install.md) · [Verification of archived results](verification.md)
 
-## Choose the right input
+DesignChord tracks three levels of data. A **proposal** records a sequence and its source. A **prediction input** specifies the molecular system and prediction context. A **sample** is a single predicted structure associated with one input, random seed and sample index. Several proposals can map to one input, and each input can yield several samples.
 
-| Starting point | Configure | Behavior |
+## Input formats
+
+| Source | Required information | Treatment of records |
 | --- | --- | --- |
-| Model-specific FASTA files | One source per file, each with a `method` | Each record becomes a proposal. Use sampled sequences only. |
-| CSV or TSV | `sequence` plus `method` in the table or source | Optional `id`, `description` and `reference`. The source method overrides the column. |
-| ProteinDJ | Output root containing `results/all_designs.csv`, or the CSV file | Give the source a method label if needed. Fold-only rows without a sequence and sequence ID are skipped. Use single-chain sequence rows. |
-| Native AF3 | One JSON file or a directory containing only AF3 JSON inputs | Preserves job names and seeds. Accepts protein-only jobs, including multiple chains. |
-| Backbone PDB | A `design` block with one or more engines | Single-chain sequence samples retain their source backbone. |
+| Model-specific FASTA | A `method` label for each source file | Each sampled sequence constitutes one proposal. |
+| CSV or TSV | `sequence` and a `method` label in the table or source definition | Optional fields include `id`, `description` and `reference`. The source label takes precedence over the table column. |
+| ProteinDJ | `results/all_designs.csv` or its parent output directory | The importer accepts single-chain sequence records and skips structure-only rows lacking both a sequence and a sequence ID. The source can supply the method label. |
+| Native AlphaFold 3 (AF3) | A JSON file or a directory of AF3 input files | Job names and seeds are preserved. Protein-only inputs may contain multiple chains. |
+| Backbone coordinates | A single-chain PDB file and a `design` configuration | Each sequence retains its association with the source backbone. |
 
-Paths in a configuration are relative to that file. A reference named in a table is relative to the table. MSA and template paths inside a native JSON file are relative to that JSON file. The runner records absolute paths, so keep the run directory and its dependencies in place.
+Relative paths are resolved against the file that contains them. This convention applies to paths in the workflow configuration, reference structures in proposal tables and multiple sequence alignment (MSA) or template files in AF3 inputs. The run record stores absolute paths, so moving the run directory or its dependencies can invalidate those references.
 
 ```json
 {
@@ -26,45 +28,53 @@ Paths in a configuration are relative to that file. A reference named in a table
 }
 ```
 
-Names and method labels use letters, numbers, dots, underscores and hyphens, start with a letter or digit and are at most 120 characters. Method labels are lowercased. Give replicates of the same program the same label. A sequence may use the 20 standard one-letter amino acid codes and X. Do not include stop symbols, gaps or concatenated chains. For a multi-chain validation job, use native JSON.
+Names and method labels may contain up to 120 characters. They must begin with a letter or digit and may include periods, underscores and hyphens. Method labels are case-insensitive. Replicates from the same method share a label.
 
-## Proposal accounting
+Sequence records accept the 20 standard one-letter amino acid codes and `X`. Stop symbols, alignment gaps and concatenated chains are unsupported. Native AF3 JSON preserves the chain boundaries of multichain inputs.
 
-`prepare` writes the crosswalk in `origins.tsv` and the method counts in `support.tsv` before selecting inputs. The identity key covers the normalized AF3 input excluding the job name and includes hashes of referenced assets. A change in chain order, seed list, JSON version, MSA, template or path can create a distinct job. References are evaluation targets and do not change the AF3 input. If two proposed sequences share a job but have different reference files, the collector reports both comparisons.
+## Sequence provenance and method overlap
 
-Native job names must be unambiguous. The planner rejects identical native inputs under different names or one name attached to different jobs. A plain proposal matching a native input inherits its name. Unlabelled native jobs never add a design method.
+Before any selection, `prepare` records the mapping from proposals to inputs in `origins.tsv` and the contributing methods in `support.tsv`. Input identity depends on the normalized AF3 specification and the hashes of referenced files. The job name is excluded. Chain order, seeds, JSON version, alignments, templates and file paths can distinguish otherwise identical sequences.
 
-`min_methods` defaults to 2. With `shared_only` enabled, only qualifying jobs appear in `inputs/`, `jobs.txt`, `jobs.tsv` and `candidates.fasta`. When no candidate qualifies, those outputs are empty and no AF3 job runs. With the default setting all distinct inputs are submitted. In either case `report/shared.tsv` requires complete output coverage.
+A reference structure defines a comparison target and does not enter the prediction input. When two proposals share an AF3 input but specify different references, the report retains both structural comparisons.
 
-Exact matches between unrelated sequence generators may be rare. Examine all proposals and their reference recovery if the intersection is empty. Sharing a backbone or agreeing at some positions does not count as an exact match.
+Each native job name must identify a unique input. The planner rejects both conflicting uses of the same name and multiple names for an identical native input. A matching sequence record inherits the native job name. A native input without a method label contributes no additional method to the overlap count.
 
-## Optional design programs
+By default, all distinct inputs enter the prediction plan. The default threshold for reporting a shared candidate is two distinct methods (`min_methods = 2`). With `shared_only` enabled, the same threshold also determines which inputs appear in `inputs/`, `jobs.txt`, `jobs.tsv` and `candidates.fasta`. If none qualify, these outputs remain empty and no prediction is requested.
 
-See [design.json](../examples/design.json). Supply a single-chain PDB with the atoms required by both tools. The adapter reads ProteinMPNN's generated FASTA and skips the leading native record. It reads the sampled ESM-IF1 records from the specified output file. Each engine is checked for sample count and length. Raw program output and logs stay under `design/`.
+The final `report/shared.tsv` contains only inputs that meet the method threshold and have complete prediction records. This distinction matters when some predictions are missing or invalid.
 
-To generate unconditioned backbones, the `design` object also accepts `rfdiffusion` with an executable argument array under `command`, an optional working directory `cwd`, and positive integers `length` and `count`. Supply at least one sequence engine. The backbone generator is recorded through its files and contributes no sequence vote.
+Overlap requires an exact match. Methods that use the same backbone or agree at only a subset of residues can have no sequences in common. Backbone recovery remains interpretable for individual designs even when this intersection is empty.
 
-Use each tool's own environment. The supplied examples expect absolute interpreter and checkout paths in `MPNN_PYTHON`, `MPNN_ROOT`, `ESM_PYTHON` and `ESM_ROOT`. The runner executes argument lists directly. Use `./` for scripts relative to the configuration, and use only trusted configurations and programs. Keep machine-specific settings in a file such as `examples/local.json`.
+## External design models
+
+The [design configuration](../examples/design.json) describes a single-chain backbone and the external sequence design models. In the ProteinMPNN FASTA output, the first record represents the native sequence and is excluded from the sampled designs. The ESM-IF1 adapter reads the sampled records from its designated output file. DesignChord checks the number and length of sequences from each model and retains the original output and logs under `design/`.
+
+For unconditioned backbone generation, the optional `design.rfdiffusion` entry records the executable argument list (`command`), optional working directory (`cwd`), backbone length (`length`) and number of backbones (`count`). Both counts must be positive integers. At least one sequence design model is required. A backbone generator contributes to structural provenance and is excluded from the sequence method count.
+
+Each model uses its own environment. The example refers to the interpreters and source directories through `MPNN_PYTHON`, `MPNN_ROOT`, `ESM_PYTHON` and `ESM_ROOT`. These variables contain absolute paths. The runner executes argument lists directly and resolves script paths beginning with `./` relative to the configuration. Use trusted configurations and programs, and keep site-specific settings in a private file such as `examples/local.json`.
 
 ## Running predictions
 
-AF3 is an external dependency. Follow its [installation instructions](https://github.com/google-deepmind/alphafold3), [input specification](https://github.com/google-deepmind/alphafold3/blob/main/docs/input.md) and [output specification](https://github.com/google-deepmind/alphafold3/blob/main/docs/output.md). Supply your own authorized installation and parameters. No download or model installation is performed by DesignChord.
+AF3 runs in a separate installation with its own model parameters. DesignChord relies on the upstream [installation instructions](https://github.com/google-deepmind/alphafold3), [input specification](https://github.com/google-deepmind/alphafold3/blob/main/docs/input.md) and [output specification](https://github.com/google-deepmind/alphafold3/blob/main/docs/output.md). The package does not distribute or download AF3 or its parameters.
 
-| Field inside `af3` | Meaning |
+| Field in `af3` | Definition |
 | --- | --- |
-| `command` | Array starting the local AF3 runner, with an optional `cwd`. Omit for import-only use. |
-| `mode` | For plain sequences, `msa_free` explicitly sets empty MSAs and templates. `search` leaves them for the data pipeline. |
-| `seeds` and `samples` | Distinct nonnegative seeds and the number of diffusion samples per seed. Defaults are `[1]` and `5`. |
-| `model_dir` and `db_dir` | Existing model directory for inference and database directory for data preparation. |
-| `recycles` | Optional positive integer. Omit to use the installed program's default. |
-| `version_tag` | Your own identifier for the external code and weights. Update it when changing installations. |
-| `extra_args` | Additional AF3 flags in `--flag=value` form. I/O, stage and sampling flags are managed by the runner. |
+| `command` | Argument list for the local AF3 executable, with an optional working directory (`cwd`). External imports do not require this field. |
+| `mode` | For sequence records, `msa_free` specifies empty alignments and templates. In `search` mode the data pipeline supplies these features. |
+| `seeds` and `samples` | Distinct nonnegative random seeds and the number of diffusion samples per seed. Defaults are `[1]` and `5`, respectively. |
+| `model_dir` and `db_dir` | Directories containing the model parameters and reference databases, respectively. |
+| `recycles` | Optional positive integer. If omitted, the installed AF3 version determines the default. |
+| `version_tag` | User-defined identifier for the external software and model parameters. |
+| `extra_args` | Additional AF3 options in `--flag=value` form. DesignChord manages input, output, stage selection and sampling arguments. |
 
-[af3.json](../examples/af3.json) uses the variables `AF3_PYTHON`, `AF3_ROOT`, `AF3_MODELS` and `AF3_DATABASES`. Set these before preparing that example, or remove `db_dir` for MSA-free use. Replace the example version tag. Keep any credentials out of the configuration. The plan and invocation logs contain paths, sequences and command arguments.
+The [AF3 example](../examples/af3.json) uses `AF3_PYTHON`, `AF3_ROOT`, `AF3_MODELS` and `AF3_DATABASES`. These variables are resolved during preparation. The `db_dir` field is optional for MSA-free inputs. Replace the example version tag with an identifier for the installation used in the study. Plans and invocation logs contain paths, sequences and command arguments. Exclude credentials from the configuration.
 
-Native jobs use their own `modelSeeds`, chains and feature fields. The importer accepts the unmodified protein subset of AF3 dialect versions 1–4. Supply both MSA fields or omit both. Precomputed MSAs and a template list, including explicitly empty values, bypass the data pipeline. A raw native job with missing features requires data preparation. The installed AF3 version must also accept the supplied JSON. Modified residues, nucleic acids, ligands and explicit bonds are outside this version's scope.
+Native jobs retain their original `modelSeeds`, chain definitions and feature fields. The importer covers unmodified proteins in versions 1–4 of the AF3 input dialect. Both MSA fields must be present or both absent. Precomputed alignments and a template list, including explicitly empty entries, bypass data preparation. Inputs with missing features require the data pipeline.
 
-### Split the work
+Compatibility also depends on the installed AF3 version. Modified residues, nucleic acids, ligands and explicit bonds fall outside the supported input set.
+
+### Execution stages and provenance
 
 ```bash
 designchord prepare -c examples/af3.json -o runs/split
@@ -73,7 +83,9 @@ designchord worker -o runs/split --stage inference
 designchord collect -o runs/split
 ```
 
-By default each worker processes all jobs serially. For parallel scheduling, pass one ID from `jobs.txt` with `--job`. Independent processes must share a filesystem supporting advisory locks and atomic renames. Run collection after the workers have finished. Each attempt writes an invocation record and log in `attempts/`. A successful retry archives the old result there. Existing validated results are reused.
+A worker processes jobs sequentially by default. The `--job` option restricts it to a single identifier from `jobs.txt`. Concurrent workers require a shared filesystem that supports advisory locks and atomic renames. Collection follows completion of the workers.
+
+The `attempts/` directory preserves the invocation record and log for each attempt. A successful retry archives the preceding result. Subsequent runs reuse results that pass validation.
 
 ### Nextflow
 
@@ -82,9 +94,9 @@ nextflow run main.nf --settings examples/af3.json --out runs/nf
 nextflow run main.nf --out runs/nf
 ```
 
-The second command reuses a prepared directory. Omit `--settings` on restart. Add `--retry` to replace invalid local results after successful validation. These processes recheck outputs on disk, so the workflow does not rely on Nextflow's task cache. The default executor is local, with one feature task and one inference task at a time.
+The second invocation resumes a prepared run without `--settings`. With `--retry`, a replacement supersedes an invalid result only after passing validation. Each process checks the files on disk independently of the Nextflow task cache. The default local executor permits one feature task and one inference task at a time.
 
-For shared infrastructure use a separate site configuration with labels `dc_prepare`, `dc_features`, `dc_inference` and `dc_report`. All workers need the repository, the same run paths and a Python environment containing the dependencies. Allocate a GPU to inference and also to preparation if you enable GPU-based design. Assign devices through the scheduler. The wrapper does not request cluster resources itself.
+Site-specific Nextflow configurations use the labels `dc_prepare`, `dc_features`, `dc_inference` and `dc_report`. Workers share the repository, run paths and Python dependencies. The site scheduler controls resource allocation, including GPUs for inference and any GPU-dependent design stage.
 
 ## Reading external results
 
@@ -93,36 +105,48 @@ designchord prepare -c examples/native.json -o runs/import
 designchord collect -o runs/import --results /path/to/predictions
 ```
 
-Point `--results` at the parent of each job directory. The collector reads `JOB/seed-S_sample-I/`, with sample indices beginning at zero. It accepts prefixed AF3 files such as `JOB_seed-S_sample-I_model.cif` and `JOB_seed-S_sample-I_summary_confidences.json`, or their shorter names `model.cif` and `summary_confidences.json`. Either may end in `.zst`. The root-level winner is ignored. When present, the ranking CSV must contain exactly one row for every planned sample. The more precise CSV score breaks ties in rounded JSON scores.
+The `--results` directory contains one subdirectory per job. The collector reads individual samples from `JOB/seed-S_sample-I/`, where `I` is zero-based. Supported names include `JOB_seed-S_sample-I_model.cif` and `JOB_seed-S_sample-I_summary_confidences.json`, as well as `model.cif` and `summary_confidences.json`. Both file types may be compressed with Zstandard (`.zst`).
 
-The collector checks chain IDs, sequences, finite coordinates and confidence fields. It checks the AF3 data JSON's name, seeds and chains if present. DesignChord receipts identify the originating plan for managed outputs. External directories without receipts cannot prove which software, weights or feature files produced them.
+The analysis uses the full set of planned samples and ignores the top-ranked structure in the job root. When present, the ranking CSV must contain one record per planned sample. Its higher-precision scores resolve ties introduced by rounding in the JSON summaries.
 
-| Measure | Calculation |
+Validation covers chain identifiers, sequences, finite coordinates and confidence fields. When the AF3 data JSON is available, its job name, seeds and chains are also checked. For managed runs, the execution record links each output to its original plan. External files without that record cannot establish which software version, parameters or input features produced the predictions.
+
+### Structural metrics and aggregation
+
+| Field | Calculation and reporting unit |
 | --- | --- |
-| `median_ptm`, `median_iptm`, `median_ca_plddt` | Median within each seed, then median across seeds. ipTM is blank for monomers. Cα pLDDT uses the mean of Cα B-factor values per sample. |
-| `clash_fraction` | Fraction of samples flagged by AF3. |
-| `best_score`, `best_model` | Highest AF3 ranking score within the same input. No global ranking across unrelated jobs. |
-| `median_ca_rmsd_angstrom` | Cα RMSD after a proper Kabsch rotation, paired by residue order with equal lengths. Each reference is summarized separately. No sequence alignment or gap repair. |
+| `median_ptm`, `median_iptm`, `median_ca_plddt` | Median across samples within each seed, followed by the median across seeds. The sample-level Cα pLDDT is the arithmetic mean of the confidence values stored in the Cα B-factor field. Monomeric inputs have no ipTM value. |
+| `clash_fraction` | Proportion of samples flagged for clashes by AF3. |
+| `best_score`, `best_model` | Highest AF3 ranking score and the corresponding structure for a given input. Ranking is confined to samples from that input. |
+| `median_ca_rmsd_angstrom` | Median of the per-seed median Cα RMSD values (Å) for each reference. Coordinates are superposed by a proper Kabsch rotation. Residues are paired in chain order and require equal lengths. The comparison assumes positional correspondence without sequence alignment or gap repair. |
 
-Partial results remain in `report/samples.tsv`. Incomplete or inconsistent jobs have no reported winner, do not enter the shared set and are listed in `report/retry.txt`. Check `report/status.json` for the run counts and `synthetic` flag. The CLI exits with 0 on successful completion, 2 when collection found unfinished or invalid jobs, and 1 on execution or configuration failure.
+Sample records remain available in `report/samples.tsv` when a job is incomplete or inconsistent. Such jobs have no top-ranked structure in the summary, are excluded from the shared set and appear in `report/retry.txt`. The run counts and the `synthetic` indicator are available in `report/status.json`.
 
-Keep the whole run directory private unless you have reviewed the data and absolute paths it contains.
+| Exit code | Meaning |
+| ---: | --- |
+| 0 | All planned jobs passed validation. |
+| 1 | Execution or configuration error. |
+| 2 | One or more jobs were unfinished or invalid at collection. |
+
+Run directories may contain unpublished sequences, absolute paths and configuration details. Review these records before sharing them.
 
 ## Compare a prediction with an NMR ensemble
 
-After installing DesignChord, run [the comparison script](../scripts/compare_ensemble.py) from the checkout. Pass one multi-model PDB or mmCIF as the reference, followed by one or more single-model predictions with distinct filenames. This step reads coordinates only. It does not run AF3 or change the consensus.
+The [ensemble comparison](../scripts/compare_ensemble.py) quantifies sensitivity to the choice of reference conformer. It accepts one multi-model PDB or mmCIF reference and one or more single-model predictions with distinct filenames. The analysis uses existing coordinates and leaves method counts unchanged.
 
 ```bash
 python scripts/compare_ensemble.py --ensemble reference.pdb --out runs/comparison model1.cif model2.cif
 ```
 
-All reference models must contain the same single protein chain, residue IDs, order and identities. Each prediction may have a different sequence, but needs the same number of residues in corresponding order. The script pairs Cα atoms by position and applies a separate rigid fit to each reference. Check residue correspondence before interpreting the values. It does not align sequences or fill gaps.
+All reference conformers must contain the same protein chain with consistent residue identifiers, order and amino acid identities. A prediction may differ in sequence, provided its residues correspond in number and order. Each conformer undergoes a separate rigid-body fit using corresponding Cα atoms. Positional correspondence must be established before interpreting RMSD values.
 
-Open `per_conformer.tsv` to see every distance in ångströms. In `summary.tsv`, `n` counts reference conformers, `nearest` is the one-based file position of the first closest conformer, and `min_A`, `median_A` and `max_A` describe the range and midpoint. Report the distribution alongside the distance to the original design backbone. Conformers from one NMR ensemble share experimental information.
+`per_conformer.tsv` reports Cα RMSD in ångströms for each conformer. In `summary.tsv`, `n` is the number of reference conformers, `nearest` is the one-based index of the first conformer at the minimum RMSD, and `min_A`, `median_A` and `max_A` summarize the distribution.
+
+For an NMR ensemble, report the distribution alongside the RMSD to the original design backbone. Conformers from a common ensemble share experimental restraints and should not be counted as independent experimental replicates.
 
 ## Check both sequence engines on a CPU
 
-The [CPU example](../examples/design_cpu.json) runs ProteinMPNN and ESM-IF1 once on the same unmodified single-chain PDB. It uses a separate [IF1 command](../scripts/esm_if1_cpu.py) for the CPU implementation of fair-esm 2.0.0. The command loads an existing checkpoint and writes FASTA. It does not download weights or require a CUDA device. For a configuration copied into a different folder, update the relative script path.
+The [CPU integration test](../examples/design_cpu.json) uses a common single-chain PDB for ProteinMPNN and ESM-IF1. The [ESM-IF1 adapter](../scripts/esm_if1_cpu.py) targets fair-esm 2.0.0 and writes FASTA records from a local checkpoint. It requires neither a CUDA device nor a parameter download. A relocated configuration must retain a valid relative path to the adapter.
 
 1. Put your own backbone next to the example as `backbone.pdb` or edit the path in a private copy. Use a single conformer per PDB, with a unique chain identifier and complete N, Cα and C coordinates.
 2. Point `MPNN_PYTHON` and `MPNN_ROOT` to your ProteinMPNN interpreter and checkout, including its standard weights. Set `ESM_PYTHON` and `ESM_IF1_CHECKPOINT` to the IF1 environment's Python and local `esm_if1_gvp4_t16_142M_UR50.pt`. Use absolute paths and only trusted checkpoints.
@@ -134,10 +158,10 @@ cat runs/cpu/support.tsv
 cat runs/cpu/origins.tsv
 ```
 
-To repeat the integration check, set `DC_TEST_BACKBONE` to a single-chain test PDB and set the four model environment variables above. Run `python -m unittest discover -s tests -p test_installed_models.py -v`. This optional test executes both programs and checks whether their outputs were counted correctly. The default test suite skips it unless you explicitly provide a backbone.
+The optional integration test uses `DC_TEST_BACKBONE` and the four model environment variables above. The command `python -m unittest discover -s tests -p test_installed_models.py -v` checks how DesignChord accounts for the outputs of both programs. The default suite skips this test unless a backbone is supplied.
 
-The CPU adapter was tested with Python 3.12, PyTorch 2.6.0 CPU, fair-esm 2.0.0, NumPy 1.26.4, SciPy 1.14.1, Biotite 0.41.2, torch-geometric 2.6.1 and torch-scatter 2.1.2. Use builds compatible with your platform and PyTorch version. Keep these optional packages out of the core environment. The adapter expects the fair-esm 2.0.0 sampling signature. Pin the interpreter, libraries, weights and device as well as the seed for reproducibility.
+The tested CPU environment comprised Python 3.12, PyTorch 2.6.0 CPU, fair-esm 2.0.0, NumPy 1.26.4, SciPy 1.14.1, Biotite 0.41.2, torch-geometric 2.6.1 and torch-scatter 2.1.2. These dependencies belong to the model environment. Reproducible reporting includes the interpreter, libraries, checkpoint, device and random seed.
 
 Use a maintained PyTorch release when setting up a new environment. Some older installations expose only process-wide serialization helpers. On those builds the standalone adapter checks the original IF1 file's SHA-256 before loading it and restores the previous allowlist on exit. All paths use `weights_only=True`. If NumPy fails to import in the model process, check which interpreter and package directory it is using before changing any shared libraries.
 
-A small test may have no exact sequence matches. Inspect the per-method FASTA files and coverage before interpreting an empty intersection. Replicate seeds, related checkpoints and alternative conformers are not additional design methods. This example only prepares inputs. Add the AF3 settings from your own configuration for experimental use.
+This example evaluates software integration and sequence provenance. Exact overlap can be absent in a small sample. Additional random seeds, related checkpoints and alternative conformers do not constitute distinct design methods. The test ends at input preparation and provides no structural assessment.

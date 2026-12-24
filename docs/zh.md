@@ -1,9 +1,11 @@
 # DesignChord documentation
 
-This page keeps existing bookmarks working. The English guides are organized by task.
+[Project overview](../README.md) · [Installation](install.md) · [Workflow and analytical methods](workflow.md)
 
-- [Overview and quick start](../README.md)
-- [Installation and diagnostics](install.md)
-- [Workflow configuration, inputs and outputs](workflow.md)
+## Analysis and reproducibility
+
+- [Sequence provenance and method overlap](workflow.md#sequence-provenance-and-method-overlap)
+- [Structural metrics and aggregation](workflow.md#structural-metrics-and-aggregation)
+- [Comparison with an NMR ensemble](workflow.md#compare-a-prediction-with-an-nmr-ensemble)
 - [Verification of archived results](verification.md)
-- [Example data and expected output](../examples/verification/)
+- [Reproduction of ProteinGym summary statistics](../examples/verification/proteingym/README.md)
