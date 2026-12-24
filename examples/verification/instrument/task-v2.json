@@ -1,0 +1,273 @@
+{
+  "schema_version": 1,
+  "task": {
+    "id": "gauge-fixture",
+    "version": "2.1.0",
+    "definition": "Check archived forecasts and instrument readings for a synthetic gauge calibration study."
+  },
+  "checksum_manifest": "SHA256SUMS",
+  "tables": {
+    "pieces": {
+      "file": "pieces.csv",
+      "format": "csv",
+      "columns": {
+        "target": "assembly",
+        "candidate": "slot",
+        "part": "part"
+      },
+      "task_version_field": "revision"
+    },
+    "source": {
+      "file": "source_log.csv",
+      "format": "csv",
+      "columns": {
+        "target": "station",
+        "candidate": "position",
+        "generator": "source_label",
+        "origin": "record_id"
+      }
+    },
+    "readings": {
+      "file": "readings.csv",
+      "format": "csv",
+      "columns": {
+        "target": "bench",
+        "candidate": "bay",
+        "instrument": "head",
+        "unit": "coupon",
+        "readout": "pass",
+        "deviation": "mm"
+      },
+      "constants": {
+        "kind": "measurement",
+        "source": "device_log"
+      },
+      "task_version_field": "rev",
+      "unit_fields": {
+        "deviation": "Length unit"
+      }
+    },
+    "forecasts": {
+      "file": "forecasts.csv",
+      "format": "csv",
+      "columns": {
+        "part": "item",
+        "model": "engine",
+        "trial": "pass",
+        "deviation": "estimate_mm"
+      },
+      "constants": {
+        "kind": "forecast",
+        "source": "simulation_export"
+      },
+      "resolve_entity_by": [
+        "part"
+      ],
+      "task_version_field": "release"
+    },
+    "review": {
+      "file": "review.csv",
+      "format": "csv",
+      "columns": {
+        "part": "uid",
+        "unit": "specimen",
+        "readout": "replicate",
+        "deviation": "checked_mm"
+      },
+      "constants": {
+        "kind": "measurement"
+      },
+      "resolve_entity_by": [
+        "part"
+      ],
+      "task_version_field": "release",
+      "unit_fields": {
+        "deviation": "Length unit"
+      }
+    },
+    "summary": {
+      "file": "published.csv",
+      "format": "csv",
+      "columns": {
+        "target": "rack",
+        "candidate": "slot"
+      }
+    }
+  },
+  "registry": "pieces",
+  "origins": [
+    {
+      "table": "source",
+      "key": [
+        "target",
+        "generator",
+        "origin"
+      ]
+    }
+  ],
+  "design_outputs": [
+    {
+      "table": "forecasts",
+      "key": [
+        "target",
+        "candidate",
+        "model",
+        "trial"
+      ],
+      "type": "imported_forecast",
+      "producer_field": "model"
+    }
+  ],
+  "observations": [
+    "readings",
+    "forecasts"
+  ],
+  "metrics": {
+    "deviation": {
+      "unit": "mm",
+      "tolerance": "0.02"
+    }
+  },
+  "kinds": {
+    "measurement": {
+      "category": "Synthetic measurement",
+      "axes": {
+        "instrument": "device",
+        "unit": "independent test piece",
+        "readout": "technical repeat on that piece"
+      },
+      "metrics": [
+        "deviation"
+      ],
+      "match": {
+        "part": "part"
+      },
+      "plans": [
+        {
+          "levels": {
+            "instrument": [
+              "probe-4"
+            ],
+            "unit": [
+              "P"
+            ],
+            "readout": [
+              "a",
+              "b",
+              "c"
+            ]
+          }
+        },
+        {
+          "levels": {
+            "instrument": [
+              "probe-4"
+            ],
+            "unit": [
+              "Q"
+            ],
+            "readout": [
+              "a"
+            ]
+          }
+        }
+      ],
+      "key_axes": [
+        "instrument",
+        "unit",
+        "readout"
+      ]
+    },
+    "forecast": {
+      "category": "Synthetic forecast",
+      "axes": {
+        "model": "forecasting method",
+        "trial": "run identifier"
+      },
+      "metrics": [
+        "deviation"
+      ],
+      "plans": [
+        {
+          "levels": {
+            "model": [
+              "linear-v3"
+            ],
+            "trial": [
+              "T9"
+            ]
+          }
+        }
+      ],
+      "key_axes": [
+        "model",
+        "trial"
+      ]
+    }
+  },
+  "validations": [
+    {
+      "table": "review",
+      "kind": "measurement",
+      "match": {
+        "part": "part"
+      },
+      "metrics": [
+        "deviation"
+      ],
+      "evidence_class": "separate_record",
+      "relationship": "A synthetic review ledger uses different headers and reverse row order. Each review value has a deliberate +0.01 mm offset."
+    }
+  ],
+  "summaries": [
+    {
+      "table": "summary",
+      "checks": [
+        {
+          "field": "measured_mm",
+          "kind": "measurement",
+          "metric": "deviation",
+          "where": {
+            "instrument": "probe-4"
+          },
+          "reduce": [
+            "readout",
+            "unit"
+          ],
+          "tolerance": "0.000001"
+        },
+        {
+          "field": "predicted_mm",
+          "kind": "forecast",
+          "metric": "deviation",
+          "where": {
+            "model": "linear-v3"
+          },
+          "reduce": [
+            "trial"
+          ],
+          "tolerance": "0.000001"
+        }
+      ]
+    }
+  ],
+  "constraints": [
+    {
+      "table": "pieces",
+      "count": 3,
+      "unique": [
+        [
+          "part"
+        ]
+      ]
+    },
+    {
+      "table": "source",
+      "count": 4
+    }
+  ],
+  "interpretation": [
+    "P has three technical readings and Q has one. Take each piece’s median, then the median of both piece medians. Forecasts stay separate.",
+    "G01 is reused across racks. Match by rack and slot, or use the unique part ID for the review ledger."
+  ]
+}

@@ -1,0 +1,13 @@
+uid,instrument,specimen,replicate,checked_mm,release,Length unit
+part03,probe-4,Q,a,1.61,2.1.0,mm
+part03,probe-4,P,c,0.71,2.1.0,mm
+part03,probe-4,P,b,0.61,2.1.0,mm
+part03,probe-4,P,a,0.51,2.1.0,mm
+part02,probe-4,Q,a,4.11,2.1.0,mm
+part02,probe-4,P,c,2.21,2.1.0,mm
+part02,probe-4,P,b,2.11,2.1.0,mm
+part02,probe-4,P,a,2.01,2.1.0,mm
+part01,probe-4,Q,a,3.11,2.1.0,mm
+part01,probe-4,P,c,1.21,2.1.0,mm
+part01,probe-4,P,b,1.11,2.1.0,mm
+part01,probe-4,P,a,1.01,2.1.0,mm

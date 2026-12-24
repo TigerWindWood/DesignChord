@@ -23,6 +23,12 @@ def parser():
         metavar="NEW_DIR",
         help="Run the configured AF3 data stage on a tiny synthetic input with empty MSAs",
     )
+    verify = sub.add_parser("verify", help="Audit a versioned collection of archived tables")
+    verify.add_argument("-c", "--config", type=Path, required=True, help="Verification task JSON")
+    verify.add_argument("--input", type=Path, required=True, help="Evidence directory or ZIP")
+    verify.add_argument("-o", "--out", type=Path, required=True, help="Report root")
+    strict_help = "Fail if any declared supporting evidence is unavailable"
+    verify.add_argument("--strict-evidence", action="store_true", help=strict_help)
     for name, detail in (
         ("demo", "Exercise a synthetic offline example"),
         ("prepare", "Import or propose sequences and make an AF3 job plan"),
@@ -45,13 +51,46 @@ def parser():
                 help="Archive invalid outputs after a successful retry",
             )
         if name == "collect":
-            cmd.add_argument("--results", type=Path, help="AF3 output root (default OUT/af3)")
+            mode = cmd.add_mutually_exclusive_group()
+            mode.add_argument("--results", type=Path, help="AF3 output root (default OUT/af3)")
+            mode.add_argument(
+                "--verification-config", type=Path, help="Use a verification task JSON"
+            )
+            cmd.add_argument("--verification-input", type=Path, help="Evidence directory or ZIP")
+            cmd.add_argument("--strict-evidence", action="store_true", help=strict_help)
     return p
 
 
+def _verify(config, source, out, strict):
+    from .verification_delivery import deliver
+
+    audit, folder = deliver(config, source, out, strict=strict)
+    print(
+        f"{audit['status']} | {audit['counts']['unique_observations']} unique observations | "
+        f"{audit['errors']} errors | {audit['warnings']} warnings"
+    )
+    print(f"Report: {folder / 'report.md'}")
+    if audit["issues"]:
+        print(f"Diagnostics: {folder / 'issues.tsv'}")
+    return 2 if audit["errors"] else 0
+
+
 def main(argv=None):
-    args = parser().parse_args(argv)
+    cli = parser()
+    args = cli.parse_args(argv)
     try:
+        if args.cmd == "verify":
+            return _verify(args.config, args.input, args.out, args.strict_evidence)
+        if args.cmd == "collect" and (
+            args.verification_config or args.verification_input or args.strict_evidence
+        ):
+            if not (args.verification_config and args.verification_input):
+                cli.error(
+                    "Verification requires both --verification-config and --verification-input"
+                )
+            return _verify(
+                args.verification_config, args.verification_input, args.out, args.strict_evidence
+            )
         if args.cmd == "doctor":
             diagnose(args.config, args.af3_cpu_test)
             return 0

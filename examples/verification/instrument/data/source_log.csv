@@ -1,0 +1,5 @@
+station,position,source_label,record_id
+rack-A,G01,drawing,D01
+rack-A,G01,inspection,I01
+rack-B,G01,drawing,D01
+rack-B,G02,fixture,F10

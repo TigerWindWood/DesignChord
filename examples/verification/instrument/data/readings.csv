@@ -1,0 +1,13 @@
+bench,bay,head,coupon,pass,mm,part,rev,Length unit
+rack-A,G01,probe-4,P,a,1.00,part01,2.1.0,mm
+rack-A,G01,probe-4,P,b,1.10,part01,2.1.0,mm
+rack-A,G01,probe-4,P,c,1.20,part01,2.1.0,mm
+rack-A,G01,probe-4,Q,a,3.10,part01,2.1.0,mm
+rack-B,G01,probe-4,P,a,2.00,part02,2.1.0,mm
+rack-B,G01,probe-4,P,b,2.10,part02,2.1.0,mm
+rack-B,G01,probe-4,P,c,2.20,part02,2.1.0,mm
+rack-B,G01,probe-4,Q,a,4.10,part02,2.1.0,mm
+rack-B,G02,probe-4,P,a,0.50,part03,2.1.0,mm
+rack-B,G02,probe-4,P,b,0.60,part03,2.1.0,mm
+rack-B,G02,probe-4,P,c,0.70,part03,2.1.0,mm
+rack-B,G02,probe-4,Q,a,1.60,part03,2.1.0,mm

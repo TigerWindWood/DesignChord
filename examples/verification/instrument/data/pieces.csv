@@ -1,0 +1,4 @@
+assembly,slot,part,revision
+rack-A,G01,part01,2.1.0
+rack-B,G01,part02,2.1.0
+rack-B,G02,part03,2.1.0

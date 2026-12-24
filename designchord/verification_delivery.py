@@ -1,0 +1,471 @@
+"""Versioned evidence delivery shared by the verify and collect commands."""
+
+import csv
+import json
+import platform
+import subprocess
+import sys
+from collections import Counter
+from decimal import Decimal
+from fnmatch import fnmatchcase
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from . import __version__
+from .io import check, digest, fingerprint, lock, read_json, save, slug, writing
+from .verification import Verification, indexed, key_of
+from .verification_io import READ_ERRORS, Bundle, Evidence, parse_json, sha
+
+
+def software():
+    root = Path(__file__).resolve().parent
+    names = (
+        "__main__.py",
+        "__init__.py",
+        "io.py",
+        "verification.py",
+        "verification_io.py",
+        "verification_delivery.py",
+    )
+    try:
+        if not (root.parent / ".git").exists():
+            raise FileNotFoundError("Installed outside a source checkout")
+        rev = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        rev = None
+    return dict(
+        designchord=__version__,
+        git_base=rev,
+        python=sys.version.split()[0],
+        platform=platform.platform(),
+        code_sha256={n: digest(root / n) for n in names},
+    )
+
+
+def evidence_limits(cfg, bundle, ev, strict):
+    for gap in cfg.get("availability", []):
+        files = list(gap.get("paths", []))
+        missing = [file for file in files if bundle.file_hash(file) is None]
+        patterns = gap.get("archive_patterns", [])
+        if patterns:
+            check(bundle.zip is not None, "archive_patterns requires a ZIP input")
+            if not any(fnmatchcase(n.lower(), p) for n in bundle.members for p in patterns):
+                missing.extend(patterns)
+        if missing:
+            ev.issue(
+                "evidence_unavailable",
+                ", ".join(missing),
+                gap["role"],
+                "source material",
+                gap["limitation"],
+                severity="error" if strict else "warning",
+            )
+
+
+def export_rows(folder, filename, rows, primary):
+    rows = list(rows)
+    fields = list(dict.fromkeys([*primary, *(k for row in rows for k in row)]))
+
+    # A JSON key remains reversible even when identifiers contain punctuation.
+    def cells(row):
+        return {
+            k: json.dumps(v, ensure_ascii=False, separators=(",", ":"))
+            if isinstance(v, (tuple, list, dict))
+            else v
+            for k, v in row.items()
+        }
+
+    with writing(folder / filename) as handle:
+        writer = csv.DictWriter(handle, fields, delimiter="\t", lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(cells(r) for r in rows)
+
+
+def render(folder, cfg, audit):
+    n = audit["counts"]
+    task = cfg["task"]
+    lines = [
+        f"# Verification of {task['id']} {task['version']}",
+        "",
+        f"**{audit['status']}** · {audit['errors']} errors · {audit['warnings']} warnings",
+        "",
+        task["definition"],
+        "",
+        "## Coverage",
+        "",
+        f"{n['candidates']} candidates, {n['origins']} origins and {n['design_outputs']} archived outputs.",
+        f"Of {n['observation_rows']} input rows, {n['unique_observations']} have distinct keys. "
+        f"The task planned {n['planned']} keys. Duplicate rows total {n['duplicate_observations']}.",
+        "",
+        "| Kind | Record type | Axes | Distinct keys |",
+        "|---|---|---|---:|",
+    ]
+    for kind, spec in cfg["kinds"].items():
+        levels = ", ".join(f"{k} ({v})" for k, v in spec["axes"].items())
+        lines.append(
+            f"| {kind} | {spec.get('category', 'unspecified')} | {levels} | "
+            f"{n['by_kind'].get(kind, 0)} |"
+        )
+    for ledger in audit["records"].get("validation_ledgers", []):
+        lines.extend(
+            [
+                "",
+                f"`{ledger['file']}` matched {ledger['linked_rows']} of "
+                f"{ledger['scoped_keys']} planned keys ({ledger['evidence_class']}). "
+                f"{ledger['relationship']}",
+            ]
+        )
+    lines.extend(
+        [
+            "",
+            "## Numerical comparisons",
+            "",
+            "Signed differences use stored minus recomputed values. For a review ledger the "
+            "difference is its recorded value minus the original observation.",
+            "",
+            "| File | Metric | Compared | Outside tolerance | Largest absolute difference | Unit |",
+            "|---|---|---:|---:|---:|---|",
+        ]
+    )
+    for item in audit["comparison_summary"]:
+        lines.append(
+            f"| {item['file']} | {item['metric']} | {item['count']} | {item['failed']} | "
+            f"{item['max_abs_delta']} | {item['unit']} |"
+        )
+    if audit["issues"]:
+        lines.extend(
+            ["", "## Diagnostics", "", "See [issues.tsv](issues.tsv) for every affected key.", ""]
+        )
+        for issue in audit["issues"][:20]:
+            loc = issue["file"]
+            if issue["code"] == "evidence_unavailable":
+                lines.append(
+                    f"- **{issue['severity']}** Missing {issue['field']} "
+                    f"(`{loc}`). {issue['actual']}"
+                )
+                continue
+            if issue["row"] is not None:
+                loc += f" line {issue['row']}"
+            lines.append(
+                f"- **{issue['severity']}** `{issue['code']}` in `{loc}` "
+                f"({issue['field']}). Expected `{issue['expected']}`, got `{issue['actual']}`."
+            )
+    lines.extend(
+        [
+            "",
+            "## Interpretation",
+            "",
+            "This audit checks archived records and declared file hashes. It runs no models "
+            "and cannot establish experimental validity or independence.",
+            "",
+        ]
+    )
+    lines.extend(f"- {note}" for note in cfg.get("interpretation", []))
+    lines.extend(
+        [
+            "",
+            "## Files",
+            "",
+            "See [summary.tsv](summary.tsv) for recomputed values, "
+            "[comparisons.tsv](comparisons.tsv) for tolerances and differences, and "
+            "[observations.tsv](observations.tsv) for source rows. "
+            "[audit.json](audit.json) records coverage and checksums. "
+            "[task.json](task.json) preserves the task definition.",
+        ]
+    )
+    with writing(folder / "report.md") as out:
+        out.write("\n".join(lines) + "\n")
+
+
+def _write_report(folder, cfg, audit, engine, ev, outputs):
+    save(folder / "task.json", cfg)
+    save(folder / "audit.json", audit)
+    export_rows(
+        folder,
+        "candidates.tsv",
+        engine.entities.values() if engine else [],
+        ["target", "candidate"],
+    )
+    export_rows(
+        folder,
+        "origins.tsv",
+        engine.origins if engine else [],
+        ["target", "candidate", "origin"],
+    )
+    export_rows(
+        folder,
+        "design_outputs.tsv",
+        outputs,
+        ["target", "candidate", "output_type", "producer", "output_key"],
+    )
+    std = [
+        dict(
+            r,
+            observation_key=k,
+            registration="invalid"
+            if k in engine.invalid or k not in engine.planned
+            else "registered",
+        )
+        for k, r in (engine.observation_rows if engine else [])
+    ]
+    export_rows(
+        folder,
+        "observations.tsv",
+        std,
+        ["target", "candidate", "kind", "observation_key", "evidence"],
+    )
+    export_rows(
+        folder,
+        "comparisons.tsv",
+        ev.comparisons,
+        [
+            "file",
+            "row",
+            "key",
+            "field",
+            "metric",
+            "unit",
+            "stored",
+            "recomputed",
+            "delta",
+            "tolerance",
+            "passed",
+        ],
+    )
+    export_rows(
+        folder,
+        "summary.tsv",
+        engine.summary_rows.values() if engine else [],
+        ["target", "candidate", *(engine.summary_fields if engine else [])],
+    )
+    export_rows(
+        folder,
+        "issues.tsv",
+        audit["issues"],
+        [
+            "severity",
+            "code",
+            "file",
+            "row",
+            "key",
+            "field",
+            "expected",
+            "actual",
+            "delta",
+            "tolerance",
+        ],
+    )
+    render(folder, cfg, audit)
+    products = {
+        p.name: digest(p)
+        for p in sorted(folder.iterdir())
+        if p.is_file() and p.name != "SHA256SUMS"
+    }
+    with writing(folder / "SHA256SUMS") as f:
+        for filename, hashval in products.items():
+            f.write(f"{hashval}  {filename}\n")
+    products["SHA256SUMS"] = digest(folder / "SHA256SUMS")
+    return products
+
+
+def _matches_report(folder, products):
+    return (
+        not folder.is_symlink()
+        and folder.is_dir()
+        and {p.name for p in folder.iterdir()} == set(products)
+        and all(
+            not (folder / name).is_symlink()
+            and (folder / name).is_file()
+            and digest(folder / name) == checksum
+            for name, checksum in products.items()
+        )
+    )
+
+
+def deliver(config, source, out, *, strict=False):
+    raw_config = Path(config).read_bytes()
+    cfg = parse_json(raw_config.decode("utf-8-sig"))
+    check(
+        isinstance(cfg, dict)
+        and type(cfg.get("schema_version")) is int
+        and cfg["schema_version"] == 1,
+        "Unsupported verification schema_version",
+    )
+    check(isinstance(cfg.get("task"), dict), "Missing verification task")
+    check(
+        isinstance(cfg.get("kinds"), dict)
+        and cfg["kinds"]
+        and all(
+            isinstance(spec, dict) and isinstance(spec.get("axes"), dict)
+            for spec in cfg["kinds"].values()
+        ),
+        "Declare observation kinds and axes",
+    )
+    notes = cfg.get("interpretation", [])
+    check(
+        isinstance(notes, list) and all(isinstance(note, str) for note in notes),
+        "interpretation must be a list of strings",
+    )
+    task = cfg["task"]
+    check(
+        isinstance(task["definition"], str) and task["definition"].strip(),
+        "Missing task definition",
+    )
+    project, version = (slug(task[k], k) for k in ("id", "version"))
+    base = Path(out).resolve() / "report" / "verification" / project / version
+    src = Path(source).resolve()
+    check(
+        not (src.is_dir() and base.resolve().is_relative_to(src)),
+        "Write reports outside the input directory",
+    )
+    ev = Evidence()
+    config_id = fingerprint(cfg)
+    info = software()
+    engine = None
+    outputs = []
+    archive_sha = None
+    with lock(base / ".lock"):
+        marker = base / "latest.json"
+        save(marker, dict(status="running", config_sha256=config_id))
+        frozen = base / "definition.json"
+        if frozen.exists():
+            old = fingerprint(read_json(frozen))
+            if old != config_id:
+                ev.issue("task_version_conflict", frozen.name, "config_sha256", old, config_id)
+        else:
+            save(frozen, cfg)
+        try:
+            with Bundle(src, ev) as bundle:
+                archive_sha = bundle.archive_sha
+                if cfg.get("expected_zip_sha256") and archive_sha != cfg["expected_zip_sha256"]:
+                    ev.issue(
+                        "input_revision",
+                        src.name,
+                        "zip_sha256",
+                        cfg["expected_zip_sha256"],
+                        archive_sha,
+                    )
+                bundle.manifest(cfg.get("checksum_manifest"))
+                evidence_limits(cfg, bundle, ev, strict)
+                engine = Verification(cfg, bundle, ev)
+                engine.run()
+                for item in cfg.get("design_outputs", []):
+                    rows = engine.tables[item["table"]]
+                    indexed(ev, rows, item["key"], engine.path(item["table"]))
+                    for row in rows:
+                        entity = key_of(row, ("target", "candidate"))
+                        if entity not in engine.entities:
+                            ev.issue(
+                                "unregistered_output",
+                                row["_file"],
+                                "target/candidate",
+                                "registered entity",
+                                entity,
+                                row=row["_row"],
+                            )
+                        producer = row.get(item["producer_field"])
+                        if not producer:
+                            ev.issue(
+                                "missing_producer",
+                                row["_file"],
+                                item["producer_field"],
+                                "recorded producer",
+                                producer,
+                                key=entity,
+                                row=row["_row"],
+                            )
+                        outputs.append(
+                            dict(
+                                row,
+                                output_type=item["type"],
+                                producer=producer,
+                                output_key=key_of(row, item["key"]),
+                            )
+                        )
+                bundle.check_consumed(cfg.get("checksum_manifest"))
+        except READ_ERRORS as exc:
+            ev.issue(
+                "input_or_contract_error",
+                str(getattr(exc, "filename", None) or src.name),
+                "input/config",
+                "readable evidence and complete task definition",
+                str(exc),
+            )
+        samples = engine.samples if engine else {}
+        counts = dict(
+            candidates=len(engine.entities) if engine else 0,
+            origins=len(engine.origins) if engine else 0,
+            design_outputs=len(outputs),
+            planned=len(engine.planned) if engine else 0,
+            observation_rows=ev.records.get("observation_rows", 0),
+            unique_observations=len(samples),
+            duplicate_observations=ev.records.get("duplicate_observations", 0),
+            by_kind=dict(Counter(k[2] for k in samples)),
+            by_source=dict(Counter(r.get("source", "") for r in samples.values())),
+            by_evidence=dict(Counter(r.get("evidence", "unregistered") for r in samples.values())),
+        )
+        summaries = {}
+        for value in ev.comparisons:
+            key = (value["file"], value["metric"], value["unit"])
+            item = summaries.setdefault(
+                key,
+                dict(file=key[0], metric=key[1], unit=key[2], count=0, failed=0, max_abs_delta="0"),
+            )
+            item["count"] += 1
+            item["failed"] += int(not value["passed"])
+            item["max_abs_delta"] = str(
+                max(Decimal(item["max_abs_delta"]), abs(Decimal(value["delta"])))
+            )
+        errors = sum(i["severity"] == "error" for i in ev.issues)
+        audit = dict(
+            status="FAIL" if errors else ("PASS_WITH_LIMITS" if ev.issues else "PASS"),
+            errors=errors,
+            warnings=len(ev.issues) - errors,
+            task=task,
+            config_sha256=config_id,
+            task_file_sha256=sha(raw_config),
+            archive_sha256=archive_sha,
+            software=info,
+            counts=counts,
+            model_invocations=0,
+            strict_evidence=strict,
+            field_checks=ev.field_checks,
+            tables=ev.table_counts,
+            inputs=ev.inventory,
+            records=ev.records,
+            issues=ev.issues,
+            comparison_summary=[summaries[k] for k in sorted(summaries)],
+        )
+        # Sort keyed diagnostics before computing the ID so hash-randomization cannot change it.
+        audit["issues"].sort(key=lambda i: json.dumps(i, sort_keys=True, ensure_ascii=False))
+        run_id = fingerprint(audit)
+        folder = base / "audits" / run_id
+        folder.parent.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=folder.parent, prefix=".pending-") as tmp:
+            staged = Path(tmp) / "report"
+            products = _write_report(staged, cfg, audit, engine, ev, outputs)
+            if folder.exists() or folder.is_symlink():
+                if not _matches_report(folder, products):
+                    message = (
+                        "Existing audit differs from replay. Preserve it and use a new output root."
+                    )
+                    save(marker, dict(status="FAIL", error=message, run=run_id))
+                    raise ValueError(message)
+            else:
+                staged.rename(folder)
+        save(
+            marker,
+            dict(
+                status=audit["status"],
+                errors=errors,
+                warnings=audit["warnings"],
+                run=run_id,
+                report=f"audits/{run_id}/report.md",
+            ),
+        )
+        return audit, folder

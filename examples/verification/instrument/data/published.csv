@@ -1,0 +1,4 @@
+rack,slot,measured_mm,predicted_mm
+rack-A,G01,2.10,2.20
+rack-B,G01,3.10,3.00
+rack-B,G02,1.10,1.12
