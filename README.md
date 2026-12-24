@@ -148,6 +148,6 @@ The default suite covers input parsing, provenance, hierarchical aggregation, st
 
 DesignChord coordinates external programs. Its design interface supports unconditioned single-chain backbones and single-chain sequence design. The AF3 importer also accepts complexes containing unmodified protein chains. Model implementations, parameters, reference databases and site-specific configurations are distributed separately.
 
-The modular architecture draws on [ProteinDJ](https://github.com/HardyLaboratory/proteindj) ([Silke et al., *Protein Science*, 2026](https://doi.org/10.1002/pro.70464)). DesignChord is an independent implementation. When reporting a study, cite the software and models used and observe the terms governing each package and its parameters.
+When reporting a study, cite the software and models used and observe the terms governing each package and its parameters.
 
 [RFdiffusion](https://github.com/RosettaCommons/RFdiffusion) · [ProteinMPNN](https://github.com/dauparas/ProteinMPNN) · [ESM-IF1](https://github.com/facebookresearch/esm/tree/main/examples/inverse_folding) · [AlphaFold 3](https://github.com/google-deepmind/alphafold3) · [Nextflow](https://www.nextflow.io/)
