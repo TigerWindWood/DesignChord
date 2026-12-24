@@ -1,10 +1,12 @@
 """Plan construction, adapters and conservative method counting."""
 
 import csv
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from designchord.io import command, read_json, save
 from designchord.plan import load_plan, prepare, validate_input
@@ -25,6 +27,11 @@ class PlanTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory(prefix="dc test ")
         self.addCleanup(temp.cleanup)
         self.dir = Path(temp.name)
+        config_home = self.dir / "config"
+        self.defaults = config_home / "designchord" / "af3-defaults.json"
+        env = patch.dict(os.environ, XDG_CONFIG_HOME=str(config_home))
+        env.start()
+        self.addCleanup(env.stop)
         self.out = self.dir / "run"
         self.cfg = {"sources": [{"path": str(EXAMPLES / "proposals.tsv")}]}
 
@@ -44,6 +51,49 @@ class PlanTests(unittest.TestCase):
         args = build_args(opts, "input.json", "output", False, True)
         self.assertIn("--num_diffusion_samples=5", args)
         self.assertIn("--num_recycles=10", args)
+
+    def test_sampling_defaults_apply_per_field_and_are_frozen_in_the_plan(self):
+        save(self.defaults, {"seeds": [11, 13], "samples": 3, "recycles": 4})
+        self.cfg["af3"] = {"samples": 6}
+        plan = self.plan()
+        opts = plan["af3"]
+        self.assertEqual(opts["seeds"], [11, 13])
+        self.assertEqual((opts["samples"], opts["recycles"]), (6, 4))
+        for row in records(self.out / "jobs.tsv"):
+            self.assertEqual(row["expected_samples"], "12")
+        save(self.defaults, {"recycles": 8})
+        self.assertEqual(load_plan(self.out), plan)
+
+    def test_native_seeds_supersede_user_defaults(self):
+        save(self.defaults, {"seeds": [11], "samples": 3})
+        self.cfg["sources"] = [{"path": str(EXAMPLES / "native_jobs/example.json")}]
+        plan = self.plan()
+        self.assertEqual(plan["jobs"]["example_pair"]["seeds"], [7, 23])
+        self.assertEqual(plan["af3"]["recycles"], 10)
+        self.assertEqual(records(self.out / "jobs.tsv")[0]["expected_samples"], "6")
+
+    def test_reject_invalid_or_executable_defaults(self):
+        for invalid in [
+            {"seeds": [1, 1]},
+            {"samples": -1},
+            {"recycles": False},
+            {"command": ["predict"]},
+            {"extra_args": []},
+            [],
+        ]:
+            save(self.defaults, invalid)
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "af3-defaults"):
+                self.plan()
+        self.defaults.write_text("{")
+        with self.assertRaisesRegex(ValueError, "af3-defaults"):
+            self.plan()
+
+    def test_default_config_location(self):
+        with patch.dict(os.environ, HOME=str(self.dir), XDG_CONFIG_HOME=""):
+            save(self.dir / ".config/designchord/af3-defaults.json", {"samples": 8})
+            opts = self.plan()["af3"]
+        self.assertEqual(opts["samples"], 8)
+        self.assertEqual(opts["seeds"], [1, 2, 3, 4, 5])
 
     def test_preserve_virtual_environment_executable(self):
         path = self.dir / "env/bin/python"

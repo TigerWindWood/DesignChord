@@ -1,6 +1,7 @@
 """Build a reproducible input snapshot and an origin-to-job crosswalk."""
 
 import csv
+import os
 import re
 import shutil
 from pathlib import Path
@@ -62,9 +63,30 @@ def seeds(values):
     return values
 
 
+def _sampling_defaults():
+    """Read only numeric prediction settings when preparing a new plan."""
+    base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    if not base.is_absolute():
+        base = Path.home() / ".config"
+    path = base / "designchord" / "af3-defaults.json"
+    try:
+        values = read_json(path)
+        fields(values, "seeds samples recycles", "sampling defaults")
+        if "seeds" in values:
+            seeds(values["seeds"])
+        for key in ("samples", "recycles"):
+            if key in values:
+                positive(values[key], key)
+    except FileNotFoundError:
+        return {}
+    except ValueError as exc:
+        raise ValueError(f"Invalid sampling defaults in {path}: {exc}") from exc
+    return values
+
+
 def af_settings(raw, root):
     fields(raw, AF_KEYS, "af3")
-    opts = {**DEFAULT_AF3, **raw}
+    opts = {**DEFAULT_AF3, **_sampling_defaults(), **raw}
     positive(opts["samples"], "samples")
     opts["seeds"] = seeds(opts["seeds"]).copy()
     positive(opts["recycles"], "recycles")
