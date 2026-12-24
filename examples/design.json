@@ -10,8 +10,6 @@
     "command": ["${AF3_PYTHON}", "${AF3_ROOT}/run_alphafold.py"],
     "cwd": "${AF3_ROOT}",
     "model_dir": "${AF3_MODELS}",
-    "mode": "msa_free",
-    "samples": 2,
-    "seeds": [7, 23]
+    "mode": "msa_free"
   }
 }

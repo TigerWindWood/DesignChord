@@ -26,7 +26,7 @@ from .io import (
 from .structure import one_chain
 
 ALPHABET = set("ACDEFGHIKLMNPQRSTVWYX")
-DEFAULT_AF3 = {"samples": 5, "seeds": [1], "mode": "msa_free"}
+DEFAULT_AF3 = {"seeds": [1, 2, 3, 4, 5], "samples": 5, "recycles": 10, "mode": "msa_free"}
 AF_KEYS = "command cwd db_dir model_dir samples seeds mode recycles extra_args version_tag"
 RESERVED = {
     "json_path",
@@ -66,9 +66,8 @@ def af_settings(raw, root):
     fields(raw, AF_KEYS, "af3")
     opts = {**DEFAULT_AF3, **raw}
     positive(opts["samples"], "samples")
-    seeds(opts["seeds"])
-    if "recycles" in opts:
-        positive(opts["recycles"], "recycles")
+    opts["seeds"] = seeds(opts["seeds"]).copy()
+    positive(opts["recycles"], "recycles")
     check(opts["mode"] in ("msa_free", "search"), "Use msa_free or search for plain sequences")
     if "command" in opts:
         opts["command"] = command(opts["command"], root)

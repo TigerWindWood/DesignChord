@@ -9,6 +9,7 @@ from pathlib import Path
 from designchord.io import command, read_json, save
 from designchord.plan import load_plan, prepare, validate_input
 from designchord.results import collect
+from designchord.runner import build_args
 
 HERE = Path(__file__).resolve().parent
 EXAMPLES = HERE.parent / "examples"
@@ -30,6 +31,19 @@ class PlanTests(unittest.TestCase):
     def plan(self):
         save(self.dir / "config.json", self.cfg)
         return prepare(self.dir / "config.json", self.out)
+
+    def test_prediction_defaults(self):
+        self.cfg["af3"] = {"command": ["predict"]}
+        plan = self.plan()
+        opts = plan["af3"]
+        self.assertEqual(opts["seeds"], [1, 2, 3, 4, 5])
+        self.assertEqual((opts["samples"], opts["recycles"]), (5, 10))
+        for row in records(self.out / "jobs.tsv"):
+            self.assertEqual(row["expected_samples"], "25")
+            self.assertEqual(read_json(self.out / row["json"])["modelSeeds"], opts["seeds"])
+        args = build_args(opts, "input.json", "output", False, True)
+        self.assertIn("--num_diffusion_samples=5", args)
+        self.assertIn("--num_recycles=10", args)
 
     def test_preserve_virtual_environment_executable(self):
         path = self.dir / "env/bin/python"
@@ -90,6 +104,7 @@ class PlanTests(unittest.TestCase):
     def test_af3_import_without_method_cannot_vote(self):
         data = read_json(EXAMPLES / "native_jobs/example.json")
         data["sequences"] = data["sequences"][:1]
+        self.cfg["af3"] = {"seeds": [1]}
         data["modelSeeds"] = [1]
         save(self.dir / "native.json", data)
         (self.dir / "input.fa").write_text(">x\nACDEFG\n")
@@ -101,6 +116,7 @@ class PlanTests(unittest.TestCase):
     def test_same_sequence_different_prediction_context(self):
         data = read_json(EXAMPLES / "native_jobs/example.json")
         data["sequences"] = data["sequences"][:1]
+        self.cfg["af3"] = {"seeds": [1]}
         data["modelSeeds"] = [1]
         data["sequences"][0]["protein"]["unpairedMsa"] = ">x\nACDEFG\n"
         save(self.dir / "native.json", data)
@@ -134,6 +150,8 @@ class PlanTests(unittest.TestCase):
     def test_reject_bad_settings(self):
         for invalid in [
             {"samples": 0},
+            {"recycles": 0},
+            {"recycles": True},
             {"seeds": [3, 3]},
             {"seeds": [True]},
             {"extra_args": ["--num_recycles=9"]},

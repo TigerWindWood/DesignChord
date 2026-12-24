@@ -1,4 +1,3 @@
 {
-  "sources": [{"path": "./native_jobs"}],
-  "af3": {"samples": 2}
+  "sources": [{"path": "./native_jobs"}]
 }

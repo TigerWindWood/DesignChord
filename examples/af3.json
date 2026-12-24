@@ -7,8 +7,6 @@
     "model_dir": "${AF3_MODELS}",
     "db_dir": "${AF3_DATABASES}",
     "mode": "msa_free",
-    "seeds": [7, 23],
-    "samples": 2,
     "version_tag": "replace-with-your-model-and-code-revision"
   }
 }
