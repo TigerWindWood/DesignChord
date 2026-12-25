@@ -165,6 +165,14 @@ As a check on hierarchical aggregation, the [ProteinGym analysis](examples/verif
 
 The two synthetic examples illustrate a complete dataset and an archive with missing supporting documentation. `runs/verification-demo/replay.json` links to both reports. The [paired example](examples/verification/paired/task.json) includes a [summary table](examples/verification/paired/expected/summary.tsv) and [individual comparisons](examples/verification/paired/expected/comparisons.tsv).
 
+### Link to the exact source version
+
+Run `python3 scripts/source_link.py REVISION` to print a permanent link to a DesignChord
+source snapshot. Use the commit you ran, for example
+`python3 scripts/source_link.py 4aeb72c833`. The script resolves a commit, tag or branch
+through the public GitHub API. A branch name refers to its tip at lookup time. The link
+does not include local changes.
+
 ### Release validation
 
 Run the [combined verification procedure](docs/verification.md#release-validation) from a source checkout. It records passing, failing and skipped tests separately. The [experimental archives](examples/verification/biophysics/) and the [NMR panel](examples/verification/ensembles/) are optional independent checks.
