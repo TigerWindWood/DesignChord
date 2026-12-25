@@ -3,6 +3,7 @@
 import argparse
 import json
 import re
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -31,6 +32,8 @@ def source_link(ref: str) -> str:
         if exc.code in {403, 429}:
             raise ValueError("GitHub denied or rate-limited the request. Try again later.") from exc
         raise ValueError(f"GitHub returned HTTP {exc.code}.") from exc
+    except HTTPException as exc:
+        raise ValueError("Invalid or incomplete HTTP response from GitHub. Try again.") from exc
     except (URLError, OSError) as exc:
         raise ValueError(f"Could not reach GitHub. {exc}") from exc
     except ValueError as exc:

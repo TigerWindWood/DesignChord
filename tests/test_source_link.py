@@ -4,7 +4,8 @@ import io
 import json
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
-from unittest.mock import patch
+from http.client import BadStatusLine, HTTPResponse
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError, URLError
 
 from scripts import source_link
@@ -44,10 +45,32 @@ class SourceLinkTests(unittest.TestCase):
             (HTTPError("", 429, "", {}, None), "rate-limited"),
             (URLError("offline"), "Could not reach"),
             (TimeoutError(), "Could not reach"),
+            (BadStatusLine("invalid"), "Invalid or incomplete HTTP response"),
         ):
             fetch.side_effect = error
             with self.subTest(error=error), self.assertRaisesRegex(ValueError, message):
                 source_link.source_link("main")
+
+    def test_cli_reports_truncated_response_without_emitting_a_link(self, fetch):
+        sock = Mock()
+        sock.makefile.return_value = io.BytesIO(
+            b'HTTP/1.1 200 OK\r\nContent-Length: 56\r\n\r\n{"sha":"123'
+        )
+        response = HTTPResponse(sock)
+        response.begin()
+        fetch.return_value = response
+
+        out, err = io.StringIO(), io.StringIO()
+        with (
+            patch("sys.argv", ["source_link.py", "main"]),
+            redirect_stdout(out),
+            redirect_stderr(err),
+            self.assertRaises(SystemExit) as exit_info,
+        ):
+            source_link.main()
+        self.assertEqual(exit_info.exception.code, 2)
+        self.assertEqual(out.getvalue(), "")
+        self.assertIn("incomplete HTTP response from GitHub", err.getvalue())
 
     def test_cli_emits_only_a_link_on_success(self, fetch):
         fetch.return_value = io.BytesIO(json.dumps({"sha": SHA}).encode())
