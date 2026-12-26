@@ -19,6 +19,15 @@ python -m scripts.assess_controls -o runs/published-expression
 
 The tables distinguish available observations, paired coverage and error. Missing comparisons remain undefined. These commands do not generate property predictions.
 
+The [site consensus report](docs/site-consensus.md) shows how many archived sites have
+full agreement, definite disagreement or uncertain status. It reads anonymous counts
+grouped by method coverage and produces a self-contained HTML chart, JSON and TSV.
+
+```bash
+python -m designchord site-consensus --methods 4 --synthetic \
+  --input examples/verification/site_consensus/mixed.tsv -o runs/site-report
+```
+
 ## Analytical framework
 
 ```mermaid

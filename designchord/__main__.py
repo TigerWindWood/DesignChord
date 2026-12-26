@@ -63,6 +63,15 @@ def parser():
     assess.add_argument("--outcomes", type=Path, help="Observation TSV for the second stage")
     assess.add_argument("--anchor", help="Fingerprint retained independently at registration")
     assess.add_argument("-o", "--out", type=Path, required=True, help="Assessment directory")
+    consensus = sub.add_parser(
+        "site-consensus",
+        help="Report site agreement from archived anonymous counts",
+        description="Summarize coverage and bounds on full-panel unanimity from a count table.",
+    )
+    consensus.add_argument("--input", required=True, type=Path, help="Archived count TSV")
+    consensus.add_argument("--methods", required=True, type=int, help="Planned panel size")
+    consensus.add_argument("--synthetic", action="store_true", help="Label example data")
+    consensus.add_argument("-o", "--out", required=True, type=Path, help="New report directory")
     evidence = sub.add_parser(
         "evidence", help="Assess archived biophysical observations independently of structure files"
     )
@@ -164,6 +173,13 @@ def main(argv=None):
             print(f"{report['status']} | Fingerprint {report['fingerprint']}")
             if "endpoints" in report:
                 print((args.out / "results" / "metrics.tsv").read_text(encoding="utf-8"), end="")
+            return 0
+        if args.cmd == "site-consensus":
+            from .checks.site_consensus import report
+
+            result = report(args.input, args.out, args.methods, synthetic=args.synthetic)
+            print(f"{result['source']} | {result['sites']} sites | {result['unknown']} unknown")
+            print(f"Report: {args.out / 'index.html'}")
             return 0
         if args.cmd == "evidence":
             from .evidence_report import archive
