@@ -36,7 +36,7 @@ def archive_entries(source):
     if source.is_file():
         check(source.suffix.lower() in (".tsv", ".csv"), "Supply a proposal TSV or CSV")
         for row in records(source, ["method", "sequence"]):
-            yield row["method"], totals([row["sequence"]])
+            yield row["method"], totals([row["sequence"]]), "imported"
         return
     # support is deduplicated. Preserve the original proposal multiplicity in origins.
     jobs = {}
@@ -51,7 +51,7 @@ def archive_entries(source):
         jobs[job] = totals(chains.values())
     for row in records(source / "origins.tsv", ["job", "method"]):
         check(row["job"] in jobs, "Origin missing from support.tsv")
-        yield row["method"], jobs[row["job"]]
+        yield row["method"], jobs[row["job"]], row.get("kind")
 
 
 def composition(counts):
@@ -93,7 +93,7 @@ def reference_summary(source, hashes):
     )
 
 
-def analyze(source, synthetic=False):
+def analyze(source, synthetic=False, *, generated_only=False, demo=False):
     files = [source / "origins.tsv", source / "support.tsv"] if source.is_dir() else [source]
     hashes = {f.name: digest(f) for f in files}
     if source.is_file() and source.name.endswith((".pdb", ".cif", ".mmcif", ".cif.zst")):
@@ -102,20 +102,32 @@ def analyze(source, synthetic=False):
     if source.is_dir() and (source / "plan.json").is_file():
         synthetic = synthetic or read_json(source / "plan.json").get("demo", False)
     amounts, lengths = defaultdict(Counter), defaultdict(Counter)
-    unlabeled = 0
-    for method, counts in archive_entries(source):
+    unlabeled = excluded = 0
+    for method, counts, kind in archive_entries(source):
+        if generated_only and kind != "generated" and not (demo and kind in ("imported", None)):
+            excluded += 1
+            continue
         if not method.strip():
             unlabeled += 1
             continue
         name = slug(method.strip().lower(), "method")
         amounts[name].update(counts)
         lengths[name][sum(counts.values())] += 1
+    if generated_only and not amounts:
+        return dict(
+            status="unavailable",
+            reason="No labelled generated proposals with recorded provenance",
+            excluded_other=excluded,
+            excluded_unlabelled=unlabeled,
+        )
     check(amounts, "No method-labelled proposals in this archive")
     check(hashes == {f.name: digest(f) for f in files}, "Archive changed during analysis")
     return dict(
         source="SYNTHETIC" if synthetic else "ARCHIVE",
         input_sha256=hashes,
         excluded_unlabelled=unlabeled,
+        excluded_other=excluded,
+        scope="generated" if generated_only else "archive",
         methods={k: summarize(amounts[k], lengths[k]) for k in sorted(amounts)},
         pooled=summarize(sum(amounts.values(), Counter()), sum(lengths.values(), Counter())),
     )
@@ -132,13 +144,48 @@ def groups(stats):
 
 def report(source, out, *, lang="en", synthetic=False):
     stats = analyze(source, synthetic)
+    return write_report(stats, out, lang=lang)
+
+
+def generated_report(source, out, *, synthetic, demo, expected):
+    """Write only descriptive totals. Read preselection provenance, never structure samples."""
+    check(source.is_dir(), "Expected a run archive")
+    if not all((source / name).is_file() for name in ("origins.tsv", "support.tsv")):
+        return dict(status="unavailable", reason="Missing proposal archive tables")
+    stats = analyze(source, synthetic, generated_only=True, demo=demo)
+    if stats.get("status") == "unavailable":
+        return stats
+    pool = stats["pooled"]
+    check(
+        pool["proposals"] + stats["excluded_unlabelled"] + stats["excluded_other"] == expected,
+        "Composition archive count differs from the run record",
+    )
+    check(not out.is_symlink(), "Refusing to update a symlinked composition directory")
+    if out.exists() and any(out.iterdir()):
+        summary = out / "summary.json"
+        check(
+            summary.is_file() and read_json(summary).get("scope") == "generated",
+            "A different report already occupies the composition directory",
+        )
+    write_report(stats, out, lang="en", embedded=True)
+    return dict(
+        status="available",
+        source=stats["source"],
+        methods=len(stats["methods"]),
+        excluded_unlabelled=stats["excluded_unlabelled"],
+        excluded_other=stats["excluded_other"],
+        **{k: pool[k] for k in ("proposals", "standard", "unknown", "equal_lengths")},
+    )
+
+
+def write_report(stats, out, *, lang, embedded=False):
     if stats["source"] == "REFERENCE":
         from .composition_reference import render_reference
 
         html = render_reference(stats, lang)
     else:
         html = render(stats, lang)
-    out.mkdir(parents=True, exist_ok=False)
+    out.mkdir(parents=True, exist_ok=embedded)
     save(out / "summary.json", stats)
     table(
         out / "composition.tsv",
@@ -177,6 +224,9 @@ def report(source, out, *, lang="en", synthetic=False):
                 for n, num in s["lengths"].items()
             ),
         )
+    if embedded:
+        with writing(out / "zh.html") as f:
+            f.write(render(stats, "zh"))
     with writing(out / "index.html") as f:
         f.write(html)
     return stats
@@ -190,6 +240,14 @@ def render(stats, lang):
         (escape(name) if name else tr("Pooled", "合计"), row) for _, name, row in groups(stats)
     ]
     heading = tr("Amino acid composition", "氨基酸组成与候选长度")
+    note = ""
+    if stats.get("scope") == "generated":
+        heading = tr("Generated sequence composition", "生成序列的氨基酸频率")
+        note = tr(
+            "Generated records only. References and repeated structure samples are excluded. Other records excluded",
+            "只统计生成序列。参考结构和重复结构样本不参与计数。排除其他来源记录数",
+        )
+        note = f"<p>{note} · {stats['excluded_other']}</p>"
     pooled = stats["pooled"]
     source = (
         tr("Synthetic example", "模拟示例")
@@ -237,7 +295,7 @@ small{{display:block;font-size:12px}}p,footer{{font-size:13px;color:#455e70;marg
 label{{cursor:pointer;font-size:14px}}input{{accent-color:#016b62}}#show:not(:checked)~.scroll small{{display:none}}
 @media(max-width:520px){{section{{padding:10px}}th,td{{font-size:12px;padding:6px}}}}
 @media print{{body{{background:white}}*{{print-color-adjust:exact}}td,th{{padding:1px}}}}
-</style></head><body><main><header>DESIGNCHORD　/　{source}</header><h1>{heading}</h1>
+</style></head><body><main><header>DESIGNCHORD　/　{source}</header><h1>{heading}</h1>{note}
 <section><h2>{verdict}</h2><div class="scroll"><table><thead><tr>
 <th>{tr("Source", "来源")}</th><th>{tr("Proposals", "候选条数")}</th>
 <th>{tr("Length", "长度")}</th><th>{tr("Standard residues", "标准残基数")}</th><th>X</th>

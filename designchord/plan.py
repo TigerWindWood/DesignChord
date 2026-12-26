@@ -271,14 +271,15 @@ def prepare(config_path, output):
                     payload = value
                 else:
                     name, payload = None, single(value, opts)
-                inputs.append((method, label, payload, ref, str(path), name))
+                inputs.append((method, label, payload, ref, str(path), "imported", name))
             check(count, f"Source has no sequence records: {source['path']}")
         if "design" in cfg:
             for method, label, seq, ref, header in propose(cfg["design"], root, output):
-                inputs.append((method, label, single(seq, opts), ref, header, None))
+                inputs.append((method, label, single(seq, opts), ref, header, "generated", None))
         check(inputs, "Provide sources or a design stage")
         # Preserve native job names when an identical FASTA record is also present.
-        for method, label, payload, ref, origin, name in sorted(
+        archive_rows = []
+        for method, label, payload, ref, origin, kind, name in sorted(
             inputs, key=lambda x: x[-1] is None
         ):
             proteins, search, assets = native(payload, Path(origin).parent)
@@ -328,12 +329,14 @@ def prepare(config_path, output):
             origins.append(
                 dict(job=job, method=method, id=label, reference=reference, origin=origin)
             )
+            # Keep source provenance in the preselection archive only.
+            archive_rows.append(dict(origins[-1], kind=kind))
         for j in jobs.values():
             j["methods"].sort()
         selected = {
             k: j for k, j in jobs.items() if not shared_only or len(j["methods"]) >= threshold
         }
-        table(output / "origins.tsv", "job method id reference origin", origins)
+        table(output / "origins.tsv", "job method id reference origin kind", archive_rows)
         table(
             output / "support.tsv",
             "job n_methods methods meets_min_methods selected sequences",

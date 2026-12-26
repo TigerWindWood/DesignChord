@@ -6,6 +6,6 @@ message: >-
   include a permanent link to the source revision you used.
 authors:
   - name: "DesignChord contributors"
-version: "0.1.1"
+version: "0.1.2"
 repository-code: "https://github.com/TigerWindWood/DesignChord"
 url: "https://github.com/TigerWindWood/DesignChord"

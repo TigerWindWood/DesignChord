@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "designchord"
-version = "0.1.1"
+version = "0.1.2"
 description = "Multi-model protein sequence design and validation through structure prediction"
 requires-python = ">=3.10"
 readme = "README.md"

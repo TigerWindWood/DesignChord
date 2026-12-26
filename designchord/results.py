@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from .biophysics import biophysical_evidence
+from .checks.composition import generated_report
 from .evidence_report import write_evidence
 from .io import check, digest, lock, read_json, save, table, writing
 from .plan import load_plan, validate_input
@@ -319,10 +320,19 @@ def collect(out, results=None, *, biophysics=None):
             for r in summaries:
                 if r["status"] != "complete":
                     f.write(r["job"] + "\n")
-        write_evidence(dest, dict.fromkeys(plan["jobs"], ""), records, evidence, synthetic=synthetic)
+        write_evidence(
+            dest, dict.fromkeys(plan["jobs"], ""), records, evidence, synthetic=synthetic
+        )
         stats = dict(
             plan_id=plan["plan_id"],
             biophysics=evidence,
+            composition=generated_report(
+                out,
+                dest / "composition",
+                synthetic=synthetic,
+                demo=plan.get("demo", False),
+                expected=plan["proposals"],
+            ),
             jobs=len(summaries),
             origins=len(plan["origins"]),
             synthetic=synthetic,

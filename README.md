@@ -8,6 +8,22 @@ Two complementary measures describe the results. **Sequence overlap** counts the
 
 [Installation](docs/install.md) · [Methods and configuration](docs/workflow.md) · [Example inputs](examples/) · [Reproducibility](docs/verification.md)
 
+## Generated sequence composition
+
+The main report automatically includes a generated-sequence heatmap in
+English and Chinese. Each labelled generation record counts once, including
+repeats and proposals outside the selected set. The denominator for each
+source is its total number of standard residues. The pooled column uses
+all standard residues across sources. Reference structures, imported
+controls and repeated structure samples do not contribute.
+
+The full archive in the run directory records `kind` in `origins.tsv`.
+Only `generated` rows enter the automatic report. The built-in offline demo
+uses fixed proposals in their place and labels the report synthetic.
+With no labelled generated rows or no provenance in an older archive,
+`report/status.json` records that composition is unavailable. The separate
+archive command below can summarize explicitly supplied historical outputs.
+
 ## Evaluating previously recorded results
 
 The offline composition report summarizes all 20 standard amino acids and
@@ -165,7 +181,9 @@ Paths below are relative to the run directory.
 | --- | --- |
 | `plan.json` and `jobs.tsv` | Resolved prediction settings, seed identifiers and expected sample counts for each job |
 | `origins.tsv` and `support.tsv` | All proposals and the number of contributing methods per input, including inputs excluded before prediction |
-| `report/index.html` | Run summary, sample coverage and prediction confidence |
+| `report/index.html` | Run summary, sample coverage, prediction confidence and composition links |
+| `report/composition/index.html` and `zh.html` | Generated sequence composition heatmaps |
+| `report/composition/composition.tsv`, `lengths.tsv` and `summary.json` | Counts, frequencies, length distributions and input digests |
 | `report/candidates.tsv` | Method labels, completion status and summary statistics for each prediction input |
 | `report/samples.tsv` | Individual predictions indexed by job, seed and sample, with any validation errors |
 | `report/recovery.tsv` and `report/origins.tsv` | Sample-level Cα RMSD and its summary for each proposal and reference |

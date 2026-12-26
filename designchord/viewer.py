@@ -7,6 +7,41 @@ from .io import writing
 from .plan import sampling_summary
 
 
+def _composition(f, summary):
+    if not summary:
+        return
+    f.write("<h2>Generated sequence composition</h2>")
+    if summary.get("status") != "available":
+        f.write(
+            "<p>No labelled generated records are available. "
+            "See <code>status.json</code> for details.</p>"
+        )
+        return
+    f.write(
+        "<p>Only generated records with source labels count. "
+        "Repeated proposals count each time they appear. Reference structures and "
+        "replicate structure samples are excluded.</p><section>"
+    )
+    for label, key in [
+        ("Generated records", "proposals"),
+        ("Source methods", "methods"),
+        ("Standard residues", "standard"),
+        ("Unknown residues", "unknown"),
+        ("Unlabelled records excluded", "excluded_unlabelled"),
+        ("Other inputs excluded", "excluded_other"),
+    ]:
+        f.write(f"<article>{label}<b>{summary[key]:,}</b></article>")
+    lengths = "All proposals have the same length." if summary["equal_lengths"] else "Lengths vary."
+    f.write(
+        f"</section><p>{lengths} Frequencies use standard residues only.</p>"
+        '<nav aria-label="Sequence composition">'
+        '<a href="composition/index.html">Amino acid frequency heatmap</a>'
+        '<a href="composition/zh.html" lang="zh">中文热图</a>'
+        '<a href="composition/composition.tsv">composition.tsv</a>'
+        '<a href="composition/lengths.tsv">lengths.tsv</a></nav>'
+    )
+
+
 def _biophysics(f, evidence):
     f.write("<h2>Biophysical evidence</h2>")
     if not evidence["records"]:
@@ -122,6 +157,7 @@ aside{margin-top:28px;padding:14px;background:#fff2d8;color:#6f4000;border-radiu
         ]:
             f.write(f'<a href="{name}">{name}</a>')
         f.write("</nav>")
+        _composition(f, stats.get("composition"))
         _biophysics(f, stats["biophysics"])
         f.write(
             "<h2>Interpretation</h2>"
