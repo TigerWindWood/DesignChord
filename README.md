@@ -173,6 +173,15 @@ source snapshot. Use the commit you ran, for example
 through the public GitHub API. A branch name refers to its tip at lookup time. The link
 does not include local changes.
 
+On a machine without network access, run the following in a DesignChord checkout.
+
+```sh
+python3 scripts/source_link.py --offline "$(git rev-parse --verify HEAD)"
+```
+
+Offline mode accepts only a full 40-character commit ID. It formats the link without
+contacting GitHub. Check that the commit is published before citing it.
+
 ### Release validation
 
 Run the [combined verification procedure](docs/verification.md#release-validation) from a source checkout. It records passing, failing and skipped tests separately. The [experimental archives](examples/verification/biophysics/) and the [NMR panel](examples/verification/ensembles/) are optional independent checks.

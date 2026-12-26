@@ -27,6 +27,31 @@ class SourceLinkTests(unittest.TestCase):
         )
         self.assertGreater(fetch.call_args.kwargs["timeout"], 0)
 
+    def test_offline_cli_prints_a_canonical_link_without_a_request(self, fetch):
+        out, err = io.StringIO(), io.StringIO()
+        with (
+            patch("sys.argv", ["source_link.py", "--offline", SHA.upper()]),
+            redirect_stdout(out),
+            redirect_stderr(err),
+        ):
+            source_link.main()
+        expected = f"https://github.com/TigerWindWood/DesignChord/tree/{SHA}\n"
+        self.assertEqual(out.getvalue(), expected)
+        self.assertEqual(err.getvalue(), "")
+        fetch.assert_not_called()
+
+    def test_offline_mode_never_guesses_a_revision(self, fetch):
+        for ref in ("", "HEAD", "main", "v1.0", SHA[:10], SHA + "0", "g" * 40, SHA + "\n"):
+            with self.subTest(ref=ref), self.assertRaisesRegex(ValueError, "40-character"):
+                source_link.source_link(ref, offline=True)
+        fetch.assert_not_called()
+
+    def test_online_mode_checks_even_full_commit_ids(self, fetch):
+        fetch.side_effect = HTTPError("", 404, "", {}, None)
+        with self.assertRaisesRegex(ValueError, "Could not resolve"):
+            source_link.source_link(SHA)
+        fetch.assert_called_once()
+
     def test_invalid_ref_stays_local(self, fetch):
         for ref in ("", " ", ".", ".."):
             with self.subTest(ref=ref), self.assertRaises(ValueError):

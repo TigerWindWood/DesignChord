@@ -11,8 +11,13 @@ from urllib.request import Request, urlopen
 REPO = "TigerWindWood/DesignChord"
 
 
-def source_link(ref: str) -> str:
-    """Resolve a commit, tag or branch to a full commit ID before building the link."""
+def source_link(ref: str, *, offline: bool = False) -> str:
+    """Link to a revision, resolving it on GitHub unless given a full ID in offline mode."""
+    if offline:
+        if not re.fullmatch(r"[0-9a-fA-F]{40}", ref):
+            raise ValueError("Offline mode requires a full 40-character hexadecimal commit ID.")
+        return f"https://github.com/{REPO}/tree/{ref.lower()}"
+
     if not ref.strip() or ref in {".", ".."}:
         raise ValueError("Specify a commit, tag or branch.")
     request = Request(
@@ -48,9 +53,14 @@ def source_link(ref: str) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("revision", help="Commit ID, tag or branch in the public repository")
+    parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="Format a full 40-character commit ID without checking that it exists on GitHub",
+    )
     args = parser.parse_args()
     try:
-        print(source_link(args.revision))
+        print(source_link(args.revision, offline=args.offline))
     except ValueError as exc:
         parser.error(str(exc))
 
