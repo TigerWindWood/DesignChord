@@ -15,6 +15,9 @@ designchord = "designchord.__main__:main"
 
 [project.urls]
 Repository = "https://github.com/TigerWindWood/DesignChord"
+Documentation = "https://github.com/TigerWindWood/DesignChord#readme"
+Issues = "https://github.com/TigerWindWood/DesignChord/issues"
+Citation = "https://github.com/TigerWindWood/DesignChord/blob/main/CITATION.cff"
 
 [tool.setuptools]
 packages = ["designchord", "designchord.checks"]
