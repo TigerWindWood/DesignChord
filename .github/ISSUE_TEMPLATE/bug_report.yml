@@ -1,0 +1,58 @@
+name: Bug report
+description: Report a reproducible problem with DesignChord or its source link helper.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Please use a minimal, shareable example. Remove credentials, private paths and unpublished data from commands and logs.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Where did the problem occur?
+      options:
+        - Installation or packaging
+        - Command-line interface
+        - Reports or exported files
+        - Source link helper
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: DesignChord version or commit
+      description: For a source checkout, run `git rev-parse --short HEAD` in the project directory. Note any local changes.
+      placeholder: "0.1.1 or a commit ID"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include the exact command and the smallest public or synthetic example that reproduces the problem. For a documentation issue, link to the page and section.
+      placeholder: |
+        1. Start from ...
+        2. Run ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+      description: What did you expect, and what happened instead? If an output looks wrong, name the file and field.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the operating system, Python version and installation method if relevant.
+      placeholder: "Ubuntu 22.04, Python 3.11, pip"
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Relevant output
+      description: Paste only the relevant error or short log excerpt, with private information removed.
+      render: text
