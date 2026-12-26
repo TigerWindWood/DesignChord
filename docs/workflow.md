@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Installation](install.md) · [Verification of archived results](verification.md)
 
-DesignChord tracks three levels of data. A **proposal** records a sequence and its source. A **prediction input** specifies the molecular system and prediction context. A **sample** is a single predicted structure associated with one input, random seed and sample index. Several proposals can map to one input, and each input can yield several samples.
+DesignChord tracks three kinds of records when comparing protein sequence generation models. A **proposal** records a sequence and its source. A **prediction input** specifies the molecular system and prediction context. A **sample** is a single predicted structure associated with one input, random seed and sample index. Several proposals can map to one input, and each input can yield several samples.
 
 ## Input formats
 
@@ -10,9 +10,9 @@ DesignChord tracks three levels of data. A **proposal** records a sequence and i
 | --- | --- | --- |
 | Model-specific FASTA | A `method` label for each source file | Each sampled sequence constitutes one proposal. |
 | CSV or TSV | `sequence` and a `method` label in the table or source definition | Optional fields include `id`, `description` and `reference`. The source label takes precedence over the table column. |
-| ProteinDJ | `results/all_designs.csv` or its parent output directory | The importer accepts single-chain sequence records and skips structure-only rows lacking both a sequence and a sequence ID. The source can supply the method label. |
+| ProteinDJ | The sequence CSV under `results/` or the ProteinDJ output directory | The importer accepts single-chain sequence records and skips structure-only rows lacking both a sequence and a sequence ID. The source can supply the method label. |
 | Native AlphaFold 3 (AF3) | A JSON file or a directory of AF3 input files | Job names and seeds are preserved. Protein-only inputs may contain multiple chains. |
-| Backbone coordinates | A single-chain PDB file and a `design` configuration | Each sequence retains its association with the source backbone. |
+| Backbone coordinates | A single-chain PDB file and a [model configuration](../examples/generation.json) | Each sequence retains its association with the source backbone. |
 
 Relative paths are resolved against the file that contains them. This convention applies to paths in the workflow configuration, reference structures in proposal tables and multiple sequence alignment (MSA) or template files in AF3 inputs. The run record stores absolute paths, so moving the run directory or its dependencies can invalidate those references.
 
@@ -40,19 +40,19 @@ A reference structure defines a comparison target and does not enter the predict
 
 Each native job name must identify a unique input. The planner rejects both conflicting uses of the same name and multiple names for an identical native input. A matching sequence record inherits the native job name. A native input without a method label contributes no additional method to the overlap count.
 
-By default, all distinct inputs enter the prediction plan. The default threshold for reporting a shared candidate is two distinct methods (`min_methods = 2`). With `shared_only` enabled, the same threshold also determines which inputs appear in `inputs/`, `jobs.txt`, `jobs.tsv` and `candidates.fasta`. If none qualify, these outputs remain empty and no prediction is requested.
+By default, all distinct inputs enter the prediction plan. The default threshold for reporting a shared input is two distinct methods (`min_methods = 2`). With `shared_only` enabled, the same threshold also determines which inputs appear in `inputs/`, `jobs.txt`, `jobs.tsv` and `candidates.fasta`. If none qualify, these outputs remain empty and no prediction is requested.
 
 The final `report/shared.tsv` contains only inputs that meet the method threshold and have complete prediction records. This distinction matters when some predictions are missing or invalid.
 
-Overlap requires an exact match. Methods that use the same backbone or agree at only a subset of residues can have no sequences in common. Backbone recovery remains interpretable for individual designs even when this intersection is empty.
+Overlap requires an exact match. Methods that use the same backbone or agree at only a subset of residues can have no sequences in common. Each predicted structure can still be compared with its reference when no sequences overlap.
 
 ## Model settings
 
-Sequence sampling and structure prediction have different units of replication. A sequence design model proposes a specified number of sequences per backbone. The structure predictor then generates a set of structures for each distinct prediction input. Multiple proposals can therefore contribute to the same set of predictions.
+Sequence sampling and structure prediction have different units of replication. Each model generates a specified number of sequences per backbone. The structure predictor then generates a set of structures for each distinct prediction input. Multiple proposals can therefore contribute to the same set of predictions.
 
 | Model | Parameter | DesignChord default | Interpretation |
 | --- | --- | --- | --- |
-| RFdiffusion | `design.rfdiffusion.length`, `design.rfdiffusion.count` | Both required if enabled | Residues per backbone and number of backbones, respectively |
+| RFdiffusion | `generation.rfdiffusion.length`, `generation.rfdiffusion.count` | Both required if enabled | Residues per backbone and number of backbones, respectively |
 | ProteinMPNN | `count` in the `proteinmpnn` entry | 1 | Sampled sequences per backbone, excluding the native sequence |
 | ESM-IF1 | `count` in the `esm_if1` entry | 1 | Sampled sequences per backbone |
 | AlphaFold 3 | `af3.seeds` | `[1, 2, 3, 4, 5]` | Random seed identifiers for inputs prepared from sequences |
@@ -60,7 +60,7 @@ Sequence sampling and structure prediction have different units of replication. 
 | AlphaFold 3 | `af3.recycles` | 10 | Recycling iterations during prediction |
 | AlphaFold 3 | `af3.mode` | `msa_free` | Alignment and template handling for inputs prepared from sequences |
 
-The [design example](../examples/design.json) specifies two sequences per model per backbone. The [CPU integration test](../examples/design_cpu.json) specifies one per model and sets the random seed to 7 for each design program. These seeds govern sequence generation and are independent of the seeds used for structure prediction. Other model-specific settings follow the external program and its version unless specified in its command.
+The [model comparison example](../examples/generation.json) specifies two sequences per model per backbone. The [CPU integration test](../examples/generation_cpu.json) specifies one per model and sets the random seed to 7 for each sequence generation model. These seeds govern sequence generation and are independent of the seeds used for structure prediction. Other model-specific settings follow the external program and its version unless specified in its command.
 
 ### Sampling and reproducibility
 
@@ -82,11 +82,11 @@ The preparation step records the resolved settings in `plan.json`. Each job's `s
 
 Changes to a configuration file apply only to new plans. To reproduce an analysis, retain the original configuration, the plan and the versions of the external programs and model parameters.
 
-## External design models
+## External sequence generation models
 
-The [design configuration](../examples/design.json) describes a single-chain backbone and the external sequence design models. In the ProteinMPNN FASTA output, the first record represents the native sequence and is excluded from the sampled designs. The ESM-IF1 adapter reads the sampled records from its designated output file. DesignChord checks the number and length of sequences from each model and retains the original output and logs under `design/`.
+The [comparison configuration](../examples/generation.json) identifies the single-chain backbone and the external models under test. In the ProteinMPNN FASTA output, the first record represents the native sequence and is excluded from the model outputs used for comparison. The ESM-IF1 adapter reads the sampled records from its output file. DesignChord checks the number and length of sequences from each model and retains the original output and logs under `generation/`.
 
-For unconditioned backbone generation, the optional `design.rfdiffusion` entry records the executable argument list (`command`), optional working directory (`cwd`), backbone length (`length`) and number of backbones (`count`). Both counts must be positive integers. At least one sequence design model is required. A backbone generator contributes to structural provenance and is excluded from the sequence method count.
+For unconditioned backbone generation, the optional `generation.rfdiffusion` entry records the executable argument list (`command`), optional working directory (`cwd`), backbone length (`length`) and number of backbones (`count`). Both counts must be positive integers. The comparison requires at least one sequence generation model. A backbone generator contributes to structural provenance and is excluded from the sequence method count.
 
 Each model uses its own environment. The example refers to the interpreters and source directories through `MPNN_PYTHON`, `MPNN_ROOT`, `ESM_PYTHON` and `ESM_ROOT`. These variables contain absolute paths. The runner executes argument lists directly and resolves script paths beginning with `./` relative to the configuration. Use trusted configurations and programs, and keep site-specific settings in a private file such as `examples/local.json`.
 
@@ -132,7 +132,7 @@ nextflow run main.nf --out runs/nf
 
 The second invocation resumes a prepared run without `--settings`. With `--retry`, a replacement supersedes an invalid result only after passing validation. Each process checks the files on disk independently of the Nextflow task cache. The default local executor permits one feature task and one inference task at a time.
 
-Site-specific Nextflow configurations use the labels `dc_prepare`, `dc_features`, `dc_inference` and `dc_report`. Workers share the repository, run paths and Python dependencies. The site scheduler controls resource allocation, including GPUs for inference and any GPU-dependent design stage.
+Site-specific Nextflow configurations use the labels `dc_prepare`, `dc_features`, `dc_inference` and `dc_report`. Workers share the repository, run paths and Python dependencies. The site scheduler controls resource allocation, including GPUs for inference and any sequence generation model that requires a GPU.
 
 ## Reading external results
 
@@ -168,7 +168,7 @@ Run directories may contain unpublished sequences, absolute paths and configurat
 
 ## Biophysical evidence
 
-Backbone recovery quantifies structural agreement. Experimental characterization addresses additional properties that a structural comparison alone cannot establish. For example, a [retrospective analysis of 614 designed monomers](https://pmc.ncbi.nlm.nih.gov/articles/PMC12817478/) identified insolubility and aggregation as major sources of experimental failure. Some soluble monomers also lacked the intended secondary structure.
+Backbone recovery quantifies structural agreement. Experimental characterization addresses additional properties that a structural comparison alone cannot establish. For example, a [retrospective analysis of 614 computationally generated proteins](https://pmc.ncbi.nlm.nih.gov/articles/PMC12817478/) identified insolubility and aggregation as major sources of experimental failure. Some soluble monomers also lacked the intended secondary structure.
 
 DesignChord records five endpoints separately. **Solubility** refers to the amount of protein in solution under stated conditions. **Soluble expression** describes the outcome of a particular expression system and assay. The [distinction matters when interpreting prediction scores](https://doi.org/10.1093/bioinformatics/btaa1102). **Aggregation**, **thermal stability** and **oligomeric state** provide additional evidence about the material under study. The expected oligomeric state depends on the biological system.
 
@@ -238,18 +238,18 @@ All reference conformers must contain the same protein chain with consistent res
 
 `per_conformer.tsv` reports Cα RMSD in ångströms for each conformer. In `summary.tsv`, `n` is the number of reference conformers, `nearest` is the one-based index of the first conformer at the minimum RMSD, and `min_A`, `median_A` and `max_A` summarize the distribution.
 
-For an NMR ensemble, report the distribution alongside the RMSD to the original design backbone. Conformers from a common ensemble share experimental restraints and should not be counted as independent experimental replicates.
+For an NMR ensemble, report the distribution alongside the RMSD to the original reference backbone. Conformers from a common ensemble share experimental restraints and should not be counted as independent experimental replicates.
 
 ## Check both sequence engines on a CPU
 
-The [CPU integration test](../examples/design_cpu.json) uses a common single-chain PDB for ProteinMPNN and ESM-IF1. The [ESM-IF1 adapter](../scripts/esm_if1_cpu.py) targets fair-esm 2.0.0 and writes FASTA records from a local checkpoint. It requires neither a CUDA device nor a parameter download. A relocated configuration must retain a valid relative path to the adapter.
+The [CPU integration test](../examples/generation_cpu.json) uses a common single-chain PDB for ProteinMPNN and ESM-IF1. The [ESM-IF1 adapter](../scripts/esm_if1_cpu.py) targets fair-esm 2.0.0 and writes FASTA records from a local checkpoint. It requires neither a CUDA device nor a parameter download. A relocated configuration must retain a valid relative path to the adapter.
 
 1. Put your own backbone next to the example as `backbone.pdb` or edit the path in a private copy. Use a single conformer per PDB, with a unique chain identifier and complete N, Cα and C coordinates.
 2. Point `MPNN_PYTHON` and `MPNN_ROOT` to your ProteinMPNN interpreter and checkout, including its standard weights. Set `ESM_PYTHON` and `ESM_IF1_CHECKPOINT` to the IF1 environment's Python and local `esm_if1_gvp4_t16_142M_UR50.pt`. Use absolute paths and only trusted checkpoints.
 3. Run the example in a new directory and check the two sequence records and their source backbones.
 
 ```bash
-CUDA_VISIBLE_DEVICES="" designchord prepare -c examples/design_cpu.json -o runs/cpu
+CUDA_VISIBLE_DEVICES="" designchord prepare -c examples/generation_cpu.json -o runs/cpu
 cat runs/cpu/support.tsv
 cat runs/cpu/origins.tsv
 ```
@@ -260,4 +260,4 @@ The tested CPU environment comprised Python 3.12, PyTorch 2.6.0 CPU, fair-esm 2.
 
 Use a maintained PyTorch release when setting up a new environment. Some older installations expose only process-wide serialization helpers. On those builds the standalone adapter checks the original IF1 file's SHA-256 before loading it and restores the previous allowlist on exit. All paths use `weights_only=True`. If NumPy fails to import in the model process, check which interpreter and package directory it is using before changing any shared libraries.
 
-This example evaluates software integration and sequence provenance. Exact overlap can be absent in a small sample. Additional random seeds, related checkpoints and alternative conformers do not constitute distinct design methods. The test ends at input preparation and provides no structural assessment.
+This example evaluates software integration and sequence provenance. Exact overlap can be absent in a small sample. Additional random seeds, related checkpoints and alternative conformers do not constitute distinct sequence generation models. The test ends at input preparation and provides no structural assessment.

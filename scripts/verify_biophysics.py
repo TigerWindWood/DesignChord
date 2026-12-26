@@ -13,7 +13,7 @@ from designchord.biophysics import COLUMNS
 from designchord.evidence_report import archive
 from designchord.io import check, save, table
 
-DESIGNS_SHA = "68a6bf76dd0ea6387e597bbd4de234d4b9fc7bc2162c569e12187f2158df5d48"
+GARCIA_SHA = "68a6bf76dd0ea6387e597bbd4de234d4b9fc7bc2162c569e12187f2158df5d48"
 ANTIBODIES_SHA = "50b30189c27edadba0846784db25d61232d14d569436c11f0a77133223d8807d"
 SUPPLEMENT = "Supplementary information/Suppl_Table_1__.xlsx"
 EXPRESSION = Path(__file__).resolve().parents[1] / "examples/verification/biophysics/expression.tsv"
@@ -22,7 +22,7 @@ EXPRESSION_SHA = "0a1e76689d72a4f325146077a41ca71b07a1f1cfdd0f43dd891e516009be15
 
 # These digests cover the anonymous registries and their observation tables.
 COHORTS = {
-    "designs": (
+    "garcia": (
         "1a3f1d9887240a6bb8f2bf3cd3054fc895c90d273febb9b8b3fa79fd92d1cadc",
         "0e08764d8cde57816d11cbd6ecf299d13a9e1e917090641007ef6e96f4a7064d",
         614,
@@ -96,8 +96,8 @@ def sensitivity(by_study):
     )
 
 
-def designs(path):
-    data = pinned(path, DESIGNS_SHA)
+def garcia(path):
+    data = pinned(path, GARCIA_SHA)
     reader = csv.DictReader(io.StringIO(data.decode("utf-8-sig"), newline=""))
     registry, records, studies, joint = [], [], Counter(), Counter()
     counts = {key: {} for key in ("Expressed", "Soluble", "Monomeric", "Experimental Success")}
@@ -203,15 +203,15 @@ def verify(folder, material, expected):
     return dict(inputs=len(registry), records=len(records), measured=expected, **counts)
 
 
-def run(design_path, antibody_path, out):
-    a = designs(design_path)
+def run(garcia_path, antibody_path, out):
+    a = garcia(garcia_path)
     b = antibodies(antibody_path)
     out.mkdir(parents=True, exist_ok=False)
     stats = dict(
         soluble_expression=expression(),
-        designs=verify(out / "designs", a, dict(solubility=541, oligomeric_state=426)),
+        garcia=verify(out / "garcia", a, dict(solubility=541, oligomeric_state=426)),
         antibodies=verify(out / "antibodies", b, dict(thermal_stability=151, aggregation=151)),
-        sources=dict(designs=DESIGNS_SHA, antibodies=ANTIBODIES_SHA, expression=EXPRESSION_SHA),
+        sources=dict(garcia=GARCIA_SHA, antibodies=ANTIBODIES_SHA, expression=EXPRESSION_SHA),
     )
     save(out / "verification.json", stats)
     print(f"Verified three sources. Results in {out / 'verification.json'}")
@@ -219,10 +219,10 @@ def run(design_path, antibody_path, out):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--designs", type=Path, required=True, help="Garcia et al., Data S1 (CSV)")
+    parser.add_argument("--garcia", type=Path, required=True, help="Garcia et al., Data S1 (CSV)")
     parser.add_argument(
         "--antibodies", type=Path, required=True, help="Bailly et al., supplement (ZIP)"
     )
     parser.add_argument("--out", type=Path, required=True, help="New directory")
     args = parser.parse_args()
-    run(args.designs, args.antibodies, args.out)
+    run(args.garcia, args.antibodies, args.out)

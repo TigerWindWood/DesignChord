@@ -58,7 +58,7 @@ def chains(path, require_confidence=False):
 
 def one_chain(path):
     data = chains(path)
-    check(len(data) == 1, f"{path}: design backbones must have one protein chain")
+    check(len(data) == 1, f"{path}: reference backbones must have one protein chain")
     return next(iter(data.items()))
 
 

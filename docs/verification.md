@@ -91,7 +91,7 @@ The command prints the report location. For the paired example, `runs/audit/repo
 | `summary.tsv` | One row per registered entity and one column per recalculated summary |
 | `comparisons.tsv` | Archived and recalculated values, measurement units, signed differences and absolute tolerances |
 | `issues.tsv` | All discrepancies and evidence gaps, including source locations and affected keys |
-| `candidates.tsv`, `origins.tsv`, `design_outputs.tsv` | Registry entries, contributing records and archived outputs |
+| `candidates.tsv`, `origins.tsv`, `model_outputs.tsv` | Registry entries, contributing records and archived outputs |
 | `observations.tsv` | Original fields, normalized identifiers, source rows and evidence available for each observation |
 | `audit.json`, `task.json` | Diagnostic records, checksums, software environment and task specification |
 | `SHA256SUMS` | Output checksums, verifiable on Linux with `sha256sum -c SHA256SUMS` in the report directory |
@@ -112,6 +112,8 @@ With `--strict-evidence`, missing supporting material constitutes an error. The 
 
 The first run stores the task definition in `definition.json`. A revised definition requires a new version. Reusing the original ID and version with a different definition produces `task_version_conflict`.
 
+The instrument example now declares its forecast table under `model_outputs` and writes `model_outputs.tsv`. If you ran an earlier revision of this example, use a fresh output directory to keep the archived report intact. Update older task definitions that declare output tables to use `model_outputs` before replay.
+
 Each distinct audit has a content-derived identifier. Previous reports remain available when the audit changes. The `latest.json` record tracks the most recent attempt, including failed attempts. A status of `running` indicates that the attempt has yet to complete.
 
 On a repeat run, the verifier compares the existing report files with the newly generated files. If the two sets differ, the verifier preserves the original files, records the discrepancy in `latest.json` and exits with code 1. A separate output directory allows comparison with a fresh copy.
@@ -129,7 +131,7 @@ The example JSON files provide templates for other studies. All source paths are
 | `metrics` | Each metric has a unit and an absolute tolerance, with optional `min` and `max` bounds. Decimal strings preserve the stated precision. `unit_fields` identifies source columns containing units. |
 | `summaries` | Each check names the source field, observation type and metric. The optional `where` filter restricts the observations. `reduce` specifies the order of successive medians, starting with the innermost level. |
 | `validations` | Each entry specifies the comparison table, observations, metrics and relationship to the original data. `same_origin` denotes a derived copy. `separate_record` rejects a byte-identical source. Different file contents alone cannot demonstrate independent replication. |
-| `constraints`, `transfers` and `design_outputs` | Optional checks cover row counts, uniqueness, consistency between tables and attribution of archived outputs. |
+| `constraints`, `transfers` and `model_outputs` | Optional checks cover row counts, uniqueness, consistency between tables and attribution of archived outputs. |
 | `checksum_manifest` and `expected_zip_sha256` | A manifest covers all files used from a directory or every ZIP member except the manifest itself. A separate digest can identify the entire archive. |
 | `availability` | Each entry records the expected supporting material and the consequence of its absence. ZIP patterns can establish whether a category contains at least one file. |
 
@@ -162,7 +164,7 @@ python3 -m designchord.checks.blind < "$d/receipt_demo.json"
 | Command | Scope of the check |
 | --- | --- |
 | `table` | Recalculates grouped statistics and checks for overlap between declared data partitions. |
-| `replicates` | Compares standard errors calculated across rows and across clusters in a balanced design. |
+| `replicates` | Compares standard errors calculated across rows and across clusters of equal size. |
 | `timing` | Pairs new observations with matching workloads, devices, resource budgets and clocks. Failed and reused runs are counted separately. |
 | `labels` | Registers anonymized identifiers without reading the associated source files. |
 | `blind` | Compares the supplied metadata with a separately retained fingerprint (`--anchor`). This check covers metadata alone and provides no evidence about experimental outcomes. |

@@ -79,7 +79,7 @@ def render(dest, rows, stats, plan):
     with writing(dest / "index.html") as f:
         f.write("""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DesignChord · Structural assessment</title><style>
+<title>DesignChord · Model comparison</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:#132f3c;font:15px/1.55 system-ui,sans-serif}
 main{max-width:1200px;margin:auto;padding:40px 4vw}header{display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;letter-spacing:-.6px}
@@ -99,7 +99,7 @@ aside{margin-top:28px;padding:14px;background:#fff2d8;color:#6f4000;border-radiu
             f.write(
                 "<aside>Synthetic demonstration data. These values illustrate the report format and have no biological interpretation.</aside>"
             )
-        f.write("<h1>Structural assessment of protein designs</h1>")
+        f.write("<h1>Comparison of protein sequence generation models</h1>")
         if rows and not demo:
             f.write(f"<p>{escape(sampling_summary(plan))}</p>")
         if not rows:
@@ -107,23 +107,23 @@ aside{margin-top:28px;padding:14px;background:#fff2d8;color:#6f4000;border-radiu
                 "<aside>No inputs met the specified threshold for method overlap. The prediction set is empty.</aside>"
             )
         f.write(
-            "<p>Each row represents a distinct input for structure prediction. A candidate qualifies "
-            "as shared when all expected samples pass validation and the number of contributing "
+            "<p>Each row represents a distinct input for structure prediction. An input qualifies "
+            "as shared when all expected samples pass the report checks and the number of contributing "
             f"methods meets the specified threshold ({plan['min_methods']}). "
-            "Replicate proposals from the same method count once.</p><section>"
+            "Each source label counts once per input, including across replicates.</p><section>"
         )
         for label, v in [
             ("Sequence proposals", plan["proposals"]),
             ("Selected / distinct inputs", f"{stats['jobs']} / {plan['distinct_inputs']}"),
             ("Valid / expected samples", f"{stats['samples_valid']} / {stats['samples_expected']}"),
             ("Complete results", stats["complete"]),
-            ("Shared candidates", stats["shared"]),
+            ("Shared inputs", stats["shared"]),
         ]:
             f.write(f"<article>{label}<b>{v}</b></article>")
         f.write('</section><div class="sheet"><table><thead><tr>')
         for col in [
             "Job",
-            "Design methods",
+            "Source labels",
             "Status",
             "Samples",
             "Shared",

@@ -1,6 +1,6 @@
-"""Compare standard errors across observations and clusters in a balanced design.
+"""Compare standard errors across observations and clusters of equal size.
 
-The study design determines which observations constitute independent replicates."""
+The study protocol determines which observations count as independent replicates."""
 
 import argparse
 import csv

@@ -1,5 +1,5 @@
 {
-  "design": {
+  "generation": {
     "backbones": ["./backbone.pdb"],
     "engines": [
       {"name": "proteinmpnn", "command": ["${MPNN_PYTHON}", "${MPNN_ROOT}/protein_mpnn_run.py"], "count": 2},

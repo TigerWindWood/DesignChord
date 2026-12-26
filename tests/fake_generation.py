@@ -1,4 +1,4 @@
-"""CLI fixtures for file-format testing. No design model or weights are used."""
+"""CLI fixtures for file-format testing. No model or weights are used."""
 
 import argparse
 import sys

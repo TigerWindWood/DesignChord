@@ -30,6 +30,9 @@ class GeneratedReportTests(unittest.TestCase):
         self.assertEqual(summary["composition"]["source"], "SYNTHETIC")
         directory = self.root / "run" / "report"
         view = (directory / "index.html").read_text()
+        self.assertIn("Comparison of protein sequence generation models", view)
+        self.assertIn("Synthetic demonstration data", view)
+        self.assertIn("Source labels", view)
         for name in ("index.html", "zh.html", "composition.tsv", "lengths.tsv"):
             self.assertIn(f'href="composition/{name}"', view)
             self.assertTrue((directory / "composition" / name).is_file())

@@ -43,7 +43,7 @@ def _probe(opts, out):
     out.mkdir(mode=0o700, parents=True, exist_ok=False)
     source, dest = out / "input.json", out / "output"
     dest.mkdir()
-    # No user sequences, searches, inference, or design engines in the installation check.
+    # No user sequences, searches, inference, or sequence generation models in the installation check.
     data = dict(single("ACDEFG", {"mode": "msa_free", "seeds": [1]}), name=name)
     save(source, data)
     args = build_args(opts, source, dest, data_pipeline=True, inference=False)
@@ -69,7 +69,7 @@ def diagnose(config=None, probe_dir=None):
 
     path = Path(config).resolve()
     cfg = read_json(path)
-    fields(cfg, "sources af3 design min_methods shared_only", "config")
+    fields(cfg, "sources af3 generation min_methods shared_only", "config")
     opts = af_settings(cfg.get("af3", {}), path.parent)
     _check_paths(opts)
     if probe_dir is not None:

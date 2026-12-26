@@ -1,13 +1,13 @@
-"""Optional de novo backbone and single-chain sequence proposal adapters."""
+"""Adapters for testing external backbone and sequence generation models."""
 
 from .io import check, command, fasta, fields, invoke, positive, resolve
 from .structure import one_chain
 
 
 def propose(cfg, root, stage):
-    fields(cfg, "backbones rfdiffusion engines", "design")
+    fields(cfg, "backbones rfdiffusion engines", "generation")
     paths = [resolve(root, x) for x in cfg.get("backbones", [])]
-    work = stage / "design"
+    work = stage / "generation"
     work.mkdir()
     if "rfdiffusion" in cfg:
         rf = cfg["rfdiffusion"]
@@ -29,7 +29,7 @@ def propose(cfg, root, stage):
         paths.extend(new)
     check(
         paths and cfg.get("engines"),
-        "Supply backbones or rfdiffusion and at least one design engine",
+        "Supply backbones or rfdiffusion and at least one sequence generation model",
     )
     for i, pdb in enumerate(paths):
         check(pdb.suffix.lower() == ".pdb", f"Expected a PDB backbone: {pdb}")
@@ -63,7 +63,7 @@ def propose(cfg, root, stage):
                     str(output),
                 ]
             else:
-                raise ValueError(f"Unsupported design engine {name}")
+                raise ValueError(f"Unsupported sequence generation model {name}")
             invoke(args, resolve(root, engine.get("cwd", ".")), dest / "engine.log")
             records = list(fasta(output))
             # ProteinMPNN includes a native input record before its sampled sequences.
@@ -71,7 +71,7 @@ def propose(cfg, root, stage):
                 check(len(records) == count + 1, "Expected ProteinMPNN native record and samples")
                 records = records[1:]
             check(
-                len(records) == count, f"{name} returned {len(records)} designs, expected {count}"
+                len(records) == count, f"{name} returned {len(records)} sequences, expected {count}"
             )
             for k, (label, seq) in enumerate(records):
                 check(len(seq) == len(native), f"{name} length differs from {pdb.name}")

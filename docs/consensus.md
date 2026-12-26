@@ -90,4 +90,4 @@ for 60 questions in the context-simple condition, with five rounds per configura
 The within-minus-between differences are 0.33 and 0.52. The two models ran
 on different platforms. Models also generated the original answers, so the
 reference comparisons provide no independent validation. These values
-illustrate the display only and measure no aspect of protein design.
+illustrate the display only. They provide no evidence about protein sequence generation models.

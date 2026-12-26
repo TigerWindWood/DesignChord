@@ -6,7 +6,7 @@ The three sources address different populations and estimands. Their denominator
 
 | Source | Unit and denominator | Verification |
 | --- | --- | --- |
-| [Garcia, Dixit and Rocklin, Protein Science (2026)](https://doi.org/10.1002/pro.70453), Data S1 | 614 designed proteins from 11 studies | The binary solubility and monomeric-state annotations are available for 541 and 426 designs, respectively. A negative monomeric-state annotation leaves the specific assembly unresolved. |
+| [Garcia, Dixit and Rocklin, Protein Science (2026)](https://doi.org/10.1002/pro.70453), Data S1 | 614 computationally generated proteins from 11 studies | The binary solubility and monomeric-state annotations are available for 541 and 426 proteins, respectively. A negative monomeric-state annotation leaves the specific assembly unresolved. |
 | [Bailly et al., mAbs (2020)](https://doi.org/10.1080/19420862.2020.1743053), Supplementary Table 1 | 152 monoclonal antibodies | NanoDSF reports 151 first thermal transitions and 151 aggregation onsets. Five aggregation onsets are right-censored above 90 °C. Each endpoint has one unreported value. |
 | [Hon et al., Bioinformatics (2021)](https://doi.org/10.1093/bioinformatics/btaa1102), Table 1 | One balanced test set of 3,100 sequences | The 12 published confusion matrices share the same test set. The analysis recalculates each reported accuracy at its published precision. The study concerns soluble expression in a specified host. |
 
@@ -18,7 +18,7 @@ The conversion script uses the optional dependency `openpyxl` to read the publis
 
 ```bash
 python -m scripts.verify_biophysics \
-  --designs PRO-35-e70453-s002.csv \
+  --garcia PRO-35-e70453-s002.csv \
   --antibodies kmab-12-01-1743053-s001.zip \
   --out runs/cohorts
 ```
@@ -27,7 +27,7 @@ The output contains two registries, separate reports and `verification.json`. An
 
 ## Denominator sensitivity
 
-The estimated proportion depends on which observations enter the denominator. The first column below measures the fraction of registered designs with documented positive evidence. The second conditions on availability of that endpoint. The third assigns equal weight to each study that reported at least one outcome. The last column gives the range of the pooled observed proportion after omitting one study at a time. The range measures sensitivity to study composition and has no confidence-interval interpretation.
+The estimated proportion depends on which observations enter the denominator. The first column below measures the fraction of registered proteins with documented positive evidence. The second conditions on availability of that endpoint. The third assigns equal weight to each study that reported at least one outcome. The last column gives the range of the pooled observed proportion after omitting one study at a time. The range measures sensitivity to study composition and has no confidence-interval interpretation.
 
 | Published label | Documented among all | Among recorded outcomes | Equal study weights | Omission range |
 | --- | ---: | ---: | ---: | ---: |

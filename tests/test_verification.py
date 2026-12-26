@@ -92,6 +92,11 @@ class InstrumentTests(Fixture):
         self.files[name] = encoded(data, ",")
         return self.audit()[0]
 
+    def test_unknown_output_field_cannot_silently_skip_checks(self):
+        self.cfg["other_outputs"] = self.cfg.pop("model_outputs")
+        with self.assertRaisesRegex(ValueError, "model_outputs"):
+            self.audit()
+
     def test_multi_origin_nested_unequal_replicates(self):
         audit, folder = deliver(GAUGE / "task-v2.json", GAUGE / "data", self.out)
         self.assertEqual(
@@ -99,6 +104,8 @@ class InstrumentTests(Fixture):
             ("PASS", 4, 3),
         )
         self.assertEqual(audit["counts"]["by_kind"], {"forecast": 3, "measurement": 12})
+        self.assertEqual(audit["counts"]["model_outputs"], 3)
+        self.assertEqual(len(rows((folder / "model_outputs.tsv").read_bytes())), 3)
         comp = rows((folder / "comparisons.tsv").read_bytes())
         value = next(
             r

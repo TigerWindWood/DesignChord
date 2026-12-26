@@ -15,10 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 @unittest.skipUnless(os.environ.get("DC_TEST_BACKBONE"), "Set DC_TEST_BACKBONE to a test PDB")
 class InstalledModelTests(unittest.TestCase):
     def test_two_engines_and_exact_intersection(self):
-        config = read_json(ROOT / "examples/design_cpu.json")
-        design = config["design"]
-        design["backbones"] = [str(Path(os.environ["DC_TEST_BACKBONE"]).resolve())]
-        adapter = design["engines"][1]["command"]
+        config = read_json(ROOT / "examples/generation_cpu.json")
+        generation = config["generation"]
+        generation["backbones"] = [str(Path(os.environ["DC_TEST_BACKBONE"]).resolve())]
+        adapter = generation["engines"][1]["command"]
         adapter[1] = str((ROOT / "examples" / adapter[1]).resolve())
         with (
             tempfile.TemporaryDirectory() as folder,

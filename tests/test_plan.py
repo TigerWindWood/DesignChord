@@ -248,9 +248,9 @@ class PlanTests(unittest.TestCase):
             load_plan(self.out)
 
     def test_adapters_keep_samples_drop_native(self):
-        mock = [sys.executable, str(HERE / "fake_design.py")]
+        mock = [sys.executable, str(HERE / "fake_generation.py")]
         self.cfg = {
-            "design": {
+            "generation": {
                 "rfdiffusion": {"command": mock + ["rf"], "length": 6, "count": 1},
                 "engines": [
                     {"name": "proteinmpnn", "command": mock + ["mpnn"], "count": 2},

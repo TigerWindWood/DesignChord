@@ -50,7 +50,7 @@ python -m designchord assess --predictions predictions.tsv -o runs/study
 python -m designchord assess --predictions predictions.tsv --outcomes observations.tsv -o runs/study
 ```
 
-The first command writes a registration receipt without reading observations. Store its printed fingerprint separately. Supplying that fingerprint via `--anchor` during the second invocation also detects a replaced receipt. The assessment verifies the forecast and scorer digests before reading observations. Results are written once to `results/metrics.tsv` and `results/assessment.json`. The receipt establishes file integrity. It cannot prove that outcomes were previously inaccessible. Independent prospective validation requires external custody of unseen outcomes and a time-stamped design.
+The first command writes a registration receipt without reading observations. Store its printed fingerprint separately. Supplying that fingerprint via `--anchor` during the second invocation also detects a replaced receipt. The assessment verifies the forecast and scorer digests before reading observations. Results are written once to `results/metrics.tsv` and `results/assessment.json`. The receipt establishes file integrity. It cannot prove that outcomes were previously inaccessible. Independent prospective validation requires external custody of unseen outcomes and a time-stamped study protocol.
 
 ## Interpretation
 
@@ -74,7 +74,7 @@ To reproduce the other controls, first prepare the [verified experimental archiv
 python -m scripts.assess_controls --cohorts runs/cohorts --cross-check -o runs/controls
 ```
 
-The analysis verifies the source digests. For each study of designed proteins, the reference probability equals the observed fraction in the remaining studies. In the antibody cohort, the reference temperature equals the median outside each of five folds within that study. Folds follow the order of SHA-256 digests of anonymous identifiers prefixed with `masked-antibodies-v1/`, assigned cyclically from zero. All controls are constant within the held-out group and use no molecular features.
+The analysis verifies the source digests. For each study of computationally generated proteins, the reference probability equals the observed fraction in the remaining studies. In the antibody cohort, the reference temperature equals the median outside each of five folds within that study. Folds follow the order of SHA-256 digests of anonymous identifiers prefixed with `masked-antibodies-v1/`, assigned cyclically from zero. All controls are constant within the held-out group and use no molecular features.
 
 | Reference endpoint | Available observations | Control error |
 | --- | ---: | ---: |

@@ -1,17 +1,19 @@
 # DesignChord
 
-**Multi-model protein sequence design and validation through structure prediction**
+**Test and compare protein sequence generation models.**
 
-DesignChord uses multiple models to design protein sequences for a target backbone. It evaluates each design by comparing its predicted structure with the target.
+DesignChord can run external models on the same protein backbone or compare saved outputs. It tracks which model produced each sequence and keeps any reference structures linked to that record.
 
-Two complementary measures describe the results. **Sequence overlap** counts the distinct models that propose the same sequence under a common prediction context. **Backbone recovery** measures how closely a predicted structure matches its reference. DesignChord retains the source of every proposal, so sequences shared by several models can be evaluated once under identical prediction conditions and compared with each reference separately.
+- **How do the outputs differ?** Compare amino acid frequencies and sequence lengths across models.
+- **Which outputs recur across models?** Check for identical sequences under the same prediction conditions. Repeats with the same source label count once toward overlap.
+- **How closely do predicted structures match the reference?** When predictions are available, compare each one with its reference and report prediction confidence separately.
 
-[Installation](docs/install.md) · [Methods and configuration](docs/workflow.md) · [Example inputs](examples/) · [Reproducibility](docs/verification.md)
+[中文简介](docs/zh.md) · [Installation](docs/install.md) · [Methods and configuration](docs/workflow.md) · [Example inputs](examples/) · [Reproducibility](docs/verification.md)
 
 ## Generated sequence composition
 
-The main report automatically includes a generated-sequence heatmap in
-English and Chinese. Each labelled generation record counts once, including
+When generated sequences have source labels, the main report links to
+English and Chinese heatmaps. Each labelled record counts once, including
 repeats and proposals outside the selected set. The denominator for each
 source is its total number of standard residues. The pooled column uses
 all standard residues across sources. Reference structures, imported
@@ -49,7 +51,7 @@ a Cα atom for each recognized amino acid. Missing residues listed only in
 SEQRES are excluded. Codes outside the standard 20 count toward length only.
 Reference reports contain no proposal counts or comparisons between methods.
 
-The [retrospective assessment](docs/assessment.md) compares masked forecasts with matched observations across five endpoints. The first example uses synthetic values. The second verifies published soluble expression results on a single test set. Both run offline from a source checkout with Python 3.10 or later.
+The [retrospective assessment](docs/assessment.md) compares masked forecasts with matched observations across five endpoints. The first example uses synthetic values. The second recalculates published accuracy values for soluble expression on a single test set. Both run offline from a source checkout with Python 3.10 or later.
 
 ```bash
 python -m designchord assess --demo -o runs/assessment-demo
@@ -77,11 +79,11 @@ python -m designchord consensus --synthetic -o runs/consensus-synthetic
 python -m designchord consensus --demo -o runs/consensus-published
 ```
 
-## Analytical framework
+## Comparing model outputs
 
 ```mermaid
 flowchart TD
-  B[Target backbones] --> D[Sequence design with multiple models]
+  B[Reference backbones] --> D[Sequence outputs from each model]
   D --> S[Sequence provenance and overlap]
   I[Imported sequence proposals] --> S
   S --> F[Distinct prediction inputs]
@@ -95,8 +97,8 @@ flowchart TD
 
 | Quantity | Definition | Interpretation |
 | --- | --- | --- |
-| Sequence overlap | Number of distinct design methods that produced the same prediction input | Agreement among design methods |
-| Backbone recovery | Root-mean-square deviation (RMSD) of corresponding Cα atoms after rigid-body superposition, in ångströms (Å) | Structural deviation from the design target |
+| Sequence overlap | Number of distinct source labels for the same prediction input | Recurrence across sources, independent of repeat counts |
+| Backbone recovery | Root-mean-square deviation (RMSD) of corresponding Cα atoms after rigid-body superposition, in ångströms (Å) | Structural deviation from the reference backbone |
 | Prediction confidence | pTM, ipTM for multichain inputs and mean Cα pLDDT | Confidence in the predicted structure or interface |
 
 For each input, DesignChord summarizes confidence and RMSD by taking the median across samples within each seed, then the median across seeds. These measures characterize predicted structures. Establishing folding, stability, binding or biological activity requires experimental evidence.
@@ -127,13 +129,13 @@ designchord prepare -c examples/shared.json -o runs/first
 cat runs/first/support.tsv
 ```
 
-The [example table](examples/proposals.tsv) associates each `sequence` with a design `method` and record `id`. The optional `reference` column identifies the corresponding PDB or mmCIF structure.
+The [example table](examples/proposals.tsv) associates each `sequence` with a source label (`method`) and record identifier (`id`). The optional `reference` column identifies the corresponding PDB or mmCIF structure.
 
-For sequence-only inputs, an exact match requires identical sequences after case and whitespace normalization. For imported prediction inputs, the prediction context must also match. Each design method contributes at most once per input, regardless of the number of replicates or prediction seeds.
+For sequence-only inputs, an exact match requires identical sequences after case and whitespace normalization. For imported prediction inputs, the prediction context must also match. Each distinct `method` label counts once per input. Use one label per model across replicates. Different labels alone do not establish model independence.
 
 | Source records for an identical input | Distinct methods | Meets the default threshold |
 | --- | ---: | --- |
-| Three replicates from one design model | 1 | No |
+| Three replicates from one model | 1 | No |
 | Two replicates from one model and one from a second model | 2 | Yes |
 | One sequence evaluated across multiple random seeds | 1 | No |
 
@@ -148,8 +150,8 @@ The [model settings](docs/workflow.md#model-settings) distinguish the number of 
 | [prepare.json](examples/prepare.json) | All distinct prediction inputs, the default selection |
 | [shared.json](examples/shared.json) | Inputs proposed by at least two methods, with all proposals retained in the provenance table |
 | [native.json](examples/native.json) | Existing protein-only AF3 inputs, including complexes |
-| [design.json](examples/design.json) | External single-chain sequence design models |
-| [design_cpu.json](examples/design_cpu.json) | [CPU integration test](docs/workflow.md#check-both-sequence-engines-on-a-cpu) for ProteinMPNN and ESM-IF1 |
+| [Model comparison](examples/generation.json) | Compare outputs from external sequence generation models |
+| [CPU test configuration](examples/generation_cpu.json) | [CPU integration test](docs/workflow.md#check-both-sequence-engines-on-a-cpu) for ProteinMPNN and ESM-IF1 |
 | [af3.json](examples/af3.json) | A local AF3 installation |
 
 ## Structural assessment
@@ -181,9 +183,9 @@ Paths below are relative to the run directory.
 | --- | --- |
 | `plan.json` and `jobs.tsv` | Resolved prediction settings, seed identifiers and expected sample counts for each job |
 | `origins.tsv` and `support.tsv` | All proposals and the number of contributing methods per input, including inputs excluded before prediction |
-| `report/index.html` | Run summary, sample coverage, prediction confidence and composition links |
-| `report/composition/index.html` and `zh.html` | Generated sequence composition heatmaps |
-| `report/composition/composition.tsv`, `lengths.tsv` and `summary.json` | Counts, frequencies, length distributions and input digests |
+| `report/index.html` | Run summary, sample coverage, prediction confidence and links to available composition reports |
+| `report/composition/index.html` and `report/composition/zh.html` | English and Chinese heatmaps for labelled generated sequences |
+| `report/composition/composition.tsv`, `report/composition/lengths.tsv` and `report/composition/summary.json` | Counts, frequencies, length distributions and input digests |
 | `report/candidates.tsv` | Method labels, completion status and summary statistics for each prediction input |
 | `report/samples.tsv` | Individual predictions indexed by job, seed and sample, with any validation errors |
 | `report/recovery.tsv` and `report/origins.tsv` | Sample-level Cα RMSD and its summary for each proposal and reference |
@@ -191,7 +193,7 @@ Paths below are relative to the run directory.
 | `report/biophysics.tsv` and `report/biophysics_coverage.tsv` | Reported measurements and predictions, with the number of inputs assessed for each property |
 | `report/retry.txt` | Identifiers of jobs with missing, incomplete or invalid results |
 
-A *complete* result contains every expected sample and passes the file, identity and numerical checks. A *shared* result also meets the method threshold. Neither designation imposes a confidence or RMSD cutoff. The [methods guide](docs/workflow.md#reading-external-results) describes how these quantities are calculated.
+A *complete* result contains every expected sample and passes the file, identity and numerical checks. A *shared* result also meets the method threshold. Both labels are independent of confidence and RMSD. The [methods guide](docs/workflow.md#reading-external-results) describes how these quantities are calculated.
 
 For an NMR reference, the [ensemble comparison](docs/workflow.md#compare-a-prediction-with-an-nmr-ensemble) reports the distribution of Cα RMSD across conformers, providing a measure of sensitivity to the choice of reference.
 
@@ -265,7 +267,7 @@ The default suite covers input parsing, provenance, hierarchical aggregation, st
 
 ## Scope and attribution
 
-DesignChord coordinates external programs. Its design interface supports unconditioned single-chain backbones and single-chain sequence design. The AF3 importer also accepts complexes containing unmodified protein chains. Model implementations, parameters, reference databases and site-specific configurations are distributed separately.
+DesignChord tests external sequence generation models on single-chain backbones. A backbone can come from a supplied structure or an external generator. The AF3 importer also accepts complexes containing unmodified protein chains. Model implementations, parameters, reference databases and site-specific configurations are distributed separately.
 
 For the software citation, use GitHub’s **Cite this repository** menu or the
 [citation metadata](CITATION.cff). Include a [permanent source link](#link-to-the-exact-source-version)

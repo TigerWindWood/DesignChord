@@ -1,6 +1,7 @@
 cff-version: 1.2.0
 type: software
 title: DesignChord
+abstract: Test and compare protein sequence generation models.
 message: >-
   If you use DesignChord in your research, please cite the software and
   include a permanent link to the source revision you used.

@@ -16,4 +16,4 @@ For each of eight solution NMR entries, model 1 serves as the query and is exclu
 
 The program checks that residue identities and positions correspond across models. It compares the distances and summaries reported by the DesignChord singular value decomposition with a separate fit using Gemmi's `superpose_positions` on the deposited coordinates. The tolerance of 0.0000051 Å allows for rounding to five decimal places. Both procedures use Gemmi to parse the coordinate files, so agreement primarily tests the superposition and aggregation steps.
 
-In `ensemble_checks.tsv`, `median_A` measures within-entry conformational dispersion, and `max_abs_error_A` measures the largest discrepancy between the numerical methods. The comparison makes no estimate of sequence design success, structure prediction accuracy or experimental stability.
+In `ensemble_checks.tsv`, `median_A` measures within-entry conformational dispersion, and `max_abs_error_A` measures the largest discrepancy between the numerical methods. The comparison makes no estimate of sequence generation performance, structure prediction accuracy or experimental stability.

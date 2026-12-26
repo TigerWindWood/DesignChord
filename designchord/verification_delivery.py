@@ -105,7 +105,7 @@ def render(folder, cfg, audit):
         "|---|---:|",
         f"| Registered entities | {n['candidates']} |",
         f"| Source records | {n['origins']} |",
-        f"| Records in designated output tables | {n['design_outputs']} |",
+        f"| Records in specified output tables | {n['model_outputs']} |",
         f"| Expected observations | {n['planned']} |",
         f"| Observation rows read | {n['observation_rows']} |",
         f"| Distinct observation keys | {n['unique_observations']} |",
@@ -225,7 +225,7 @@ def _write_report(folder, cfg, audit, engine, ev, outputs):
     )
     export_rows(
         folder,
-        "design_outputs.tsv",
+        "model_outputs.tsv",
         outputs,
         ["target", "candidate", "output_type", "producer", "output_key"],
     )
@@ -323,6 +323,10 @@ def deliver(config, source, out, *, strict=False):
         "Unsupported verification schema_version",
     )
     check(isinstance(cfg.get("task"), dict), "Missing verification task")
+    # Output checks are optional. A stale field name must not silently disable them.
+    for name in cfg:
+        if name.endswith("_outputs") and name != "model_outputs":
+            raise ValueError(f"Unknown output field {name!r}. Use 'model_outputs'.")
     check(
         isinstance(cfg.get("kinds"), dict)
         and cfg["kinds"]
@@ -380,7 +384,7 @@ def deliver(config, source, out, *, strict=False):
                 evidence_limits(cfg, bundle, ev, strict)
                 engine = Verification(cfg, bundle, ev)
                 engine.run()
-                for item in cfg.get("design_outputs", []):
+                for item in cfg.get("model_outputs", []):
                     rows = engine.tables[item["table"]]
                     indexed(ev, rows, item["key"], engine.path(item["table"]))
                     for row in rows:
@@ -426,7 +430,7 @@ def deliver(config, source, out, *, strict=False):
         counts = dict(
             candidates=len(engine.entities) if engine else 0,
             origins=len(engine.origins) if engine else 0,
-            design_outputs=len(outputs),
+            model_outputs=len(outputs),
             planned=len(engine.planned) if engine else 0,
             observation_rows=ev.records.get("observation_rows", 0),
             unique_observations=len(samples),

@@ -13,7 +13,7 @@ from .doctor import diagnose
 def parser():
     p = argparse.ArgumentParser(
         prog="designchord",
-        description="Multi-model protein sequence design and validation through structure prediction.",
+        description="Test and compare protein sequence generation models.",
     )
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True, title="Commands", metavar="COMMAND")
@@ -117,7 +117,7 @@ def parser():
         ("prepare", "Record sequence provenance and prepare structure prediction inputs"),
         ("worker", "Process one or more jobs from an existing run"),
         ("collect", "Check sample coverage and summarize structural predictions"),
-        ("run", "Run the complete analysis, including local structure prediction"),
+        ("run", "Compare model outputs with local structure prediction"),
     ):
         cmd = sub.add_parser(name, help=detail, description=detail + ".")
         cmd.add_argument("-o", "--out", required=True, type=Path, help="Run directory")
@@ -142,7 +142,7 @@ def parser():
             cmd.add_argument(
                 "--retry",
                 action="store_true",
-                help="Preserve the previous output when a new result passes validation",
+                help="Keep the previous output when its replacement passes all checks",
             )
         if name in ("collect", "run"):
             cmd.add_argument(

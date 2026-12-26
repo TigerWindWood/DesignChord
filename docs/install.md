@@ -71,7 +71,7 @@ designchord doctor -c examples/af3.json --af3-cpu-test runs/af3-check
 | `doctor -c` | Imports the three core libraries and checks the executable, working directory and configured data directories. | Checks paths without invoking AF3 or inspecting individual database records. |
 | `doctor -c … --af3-cpu-test` | Checks the chain identity, seed and feature fields returned by the AF3 data pipeline for a synthetic six-residue monomer. | Uses one seed, empty alignments and an empty template list. The test covers neither database searches nor GPU inference. |
 
-The CPU test uses the configured runner and its additional arguments. It hides CUDA devices and imposes a 120-second timeout. The test uses a new directory for each invocation and records diagnostics in `runner.log`. It leaves the design programs and user-supplied proposal files untouched.
+The CPU test uses the configured runner and its additional arguments. It hides CUDA devices and imposes a 120-second timeout. The test uses a new directory for each invocation and records diagnostics in `runner.log`. It leaves the sequence generation programs and user-supplied files untouched.
 
 ## Software tests
 

@@ -7,7 +7,7 @@ import shutil
 from pathlib import Path
 
 from . import __version__
-from .design import propose
+from .generation import propose
 from .io import (
     check,
     command,
@@ -245,7 +245,7 @@ def native(data, base):
 def prepare(config_path, output):
     config_path, output = Path(config_path).resolve(), Path(output).resolve()
     cfg, root = read_json(config_path), config_path.parent
-    fields(cfg, "sources af3 design min_methods shared_only", "config")
+    fields(cfg, "sources af3 generation min_methods shared_only", "config")
     shared_only = cfg.get("shared_only", False)
     check(type(shared_only) is bool, "shared_only must be a boolean")
     opts = af_settings(cfg.get("af3", {}), root)
@@ -263,7 +263,7 @@ def prepare(config_path, output):
             count = 0
             for method, label, value, ref, path in source_records(source, root):
                 count += 1
-                # Unlabelled native inputs allow validation but cannot vote for a design.
+                # Unlabelled native inputs do not contribute to model overlap.
                 if not isinstance(value, dict) or method is not None:
                     method = slug(method, "method").lower()
                 if isinstance(value, dict):
@@ -273,10 +273,10 @@ def prepare(config_path, output):
                     name, payload = None, single(value, opts)
                 inputs.append((method, label, payload, ref, str(path), "imported", name))
             check(count, f"Source has no sequence records: {source['path']}")
-        if "design" in cfg:
-            for method, label, seq, ref, header in propose(cfg["design"], root, output):
+        if "generation" in cfg:
+            for method, label, seq, ref, header in propose(cfg["generation"], root, output):
                 inputs.append((method, label, single(seq, opts), ref, header, "generated", None))
-        check(inputs, "Provide sources or a design stage")
+        check(inputs, "Provide sequence sources or an external model configuration")
         # Preserve native job names when an identical FASTA record is also present.
         archive_rows = []
         for method, label, payload, ref, origin, kind, name in sorted(
