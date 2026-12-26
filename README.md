@@ -192,6 +192,11 @@ python -m scripts.validate_release --out runs/validation
 
 ### Test suite
 
+Run `python scripts/check_doc_links.py` to check local links and section references in
+the README, guides and example READMEs without network access.
+
+Run the unit tests from the repository root.
+
 ```bash
 python -m unittest discover -s tests -v
 ```
