@@ -63,6 +63,17 @@ def parser():
     assess.add_argument("--outcomes", type=Path, help="Observation TSV for the second stage")
     assess.add_argument("--anchor", help="Fingerprint retained independently at registration")
     assess.add_argument("-o", "--out", type=Path, required=True, help="Assessment directory")
+    agreement = sub.add_parser(
+        "consensus",
+        help="Compare archived within-model and between-model agreement",
+        description="Visualize reported kappa means and standard deviations for one study.",
+    )
+    mode = agreement.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--demo", action="store_true", help="Published question-answering example")
+    mode.add_argument("--synthetic", action="store_true", help="Four fictional configurations")
+    mode.add_argument("--input", type=Path, help="TSV of archived kappa estimates")
+    agreement.add_argument("--lang", choices=("en", "zh"), default="en", help="Report language")
+    agreement.add_argument("-o", "--out", required=True, type=Path, help="New report directory")
     consensus = sub.add_parser(
         "site-consensus",
         help="Report site agreement from archived anonymous counts",
@@ -173,6 +184,17 @@ def main(argv=None):
             print(f"{report['status']} | Fingerprint {report['fingerprint']}")
             if "endpoints" in report:
                 print((args.out / "results" / "metrics.tsv").read_text(encoding="utf-8"), end="")
+            return 0
+        if args.cmd == "consensus":
+            from .checks.consensus import report
+
+            stats = report(args.input, args.out, lang=args.lang, synthetic=args.synthetic)
+            print(
+                f"{stats['source']} | {stats['models']} models | "
+                f"{len(stats['contrasts'])}/{stats['possible_pairs']} pairs reported | "
+                f"missing SDs: {stats['missing_sd']}"
+            )
+            print(f"Report: {args.out / 'index.html'}")
             return 0
         if args.cmd == "site-consensus":
             from .checks.site_consensus import report

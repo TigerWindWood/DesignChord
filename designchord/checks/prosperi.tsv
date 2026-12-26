@@ -1,0 +1,6 @@
+kind	left	right	mean_kappa	sd
+within	GPT-4o.NavigatorAI		0.77	0.03
+within	Llama-3.3-70B-Instruct.batch		0.96	0.03
+between	GPT-4o.NavigatorAI	Llama-3.3-70B-Instruct.batch	0.44	0.11
+reference	GPT-4o.NavigatorAI		0.39	0.06
+reference	Llama-3.3-70B-Instruct.batch		0.15	0.02

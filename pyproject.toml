@@ -22,6 +22,9 @@ Citation = "https://github.com/TigerWindWood/DesignChord/blob/main/CITATION.cff"
 [tool.setuptools]
 packages = ["designchord", "designchord.checks"]
 
+[tool.setuptools.package-data]
+"designchord.checks" = ["prosperi.tsv", "synthetic_agreement.tsv"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py310"

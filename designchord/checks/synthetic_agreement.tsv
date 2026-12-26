@@ -1,0 +1,10 @@
+kind	left	right	mean_kappa	sd
+within	A		0.90	0.02
+within	B		0.88	0.02
+within	C		0.82	0.05
+within	D		0.00	""
+between	A	B	-0.70	0.04
+between	A	C	0.76	0.03
+between	B	C	-0.62	0.08
+between	A	D	0.00	0.00
+between	C	D	0.00	0.05

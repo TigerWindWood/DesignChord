@@ -28,6 +28,16 @@ python -m designchord site-consensus --methods 4 --synthetic \
   --input examples/verification/site_consensus/mixed.tsv -o runs/site-report
 ```
 
+The [consensus and uncertainty report](docs/consensus.md) compares repeatability
+within each model with agreement between models using archived κ means and
+standard deviations. Try a four-model synthetic example or a published
+question-answering example. Add `--lang zh` for Chinese.
+
+```bash
+python -m designchord consensus --synthetic -o runs/consensus-synthetic
+python -m designchord consensus --demo -o runs/consensus-published
+```
+
 ## Analytical framework
 
 ```mermaid
