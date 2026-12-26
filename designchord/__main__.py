@@ -63,6 +63,19 @@ def parser():
     assess.add_argument("--outcomes", type=Path, help="Observation TSV for the second stage")
     assess.add_argument("--anchor", help="Fingerprint retained independently at registration")
     assess.add_argument("-o", "--out", type=Path, required=True, help="Assessment directory")
+    composition = sub.add_parser(
+        "composition",
+        help="Summarize lengths and amino acid frequencies in an archive or a reference structure",
+    )
+    composition.add_argument(
+        "--input",
+        required=True,
+        type=Path,
+        help="Run directory, proposal TSV/CSV or reference PDB/mmCIF",
+    )
+    composition.add_argument("--synthetic", action="store_true", help="Label demonstration data")
+    composition.add_argument("--lang", choices=("en", "zh"), default="en", help="Report language")
+    composition.add_argument("-o", "--out", required=True, type=Path, help="New report directory")
     agreement = sub.add_parser(
         "consensus",
         help="Compare archived within-model and between-model agreement",
@@ -177,6 +190,23 @@ def main(argv=None):
     cli = parser()
     args = cli.parse_args(argv)
     try:
+        if args.cmd == "composition":
+            from .checks.composition import report
+
+            result = report(args.input, args.out, lang=args.lang, synthetic=args.synthetic)
+            if result["source"] == "REFERENCE":
+                print(
+                    f"REFERENCE | chains: {len(result['chain_lengths'])} | "
+                    f"observed residues: {sum(result['chain_lengths'].values())}"
+                )
+            else:
+                print(
+                    f"{result['source']} | {len(result['methods'])} methods | "
+                    f"{result['pooled']['proposals']} proposals | "
+                    f"equal lengths: {result['pooled']['equal_lengths']}"
+                )
+            print(f"Report: {args.out / 'index.html'}")
+            return 0
         if args.cmd == "assess":
             from .checks.assessment import assess
 

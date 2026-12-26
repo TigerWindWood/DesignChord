@@ -10,6 +10,29 @@ Two complementary measures describe the results. **Sequence overlap** counts the
 
 ## Evaluating previously recorded results
 
+The offline composition report summarizes all 20 standard amino acids and
+lengths by source and across the archive. Supply an existing run directory
+containing `origins.tsv` and `support.tsv`, or a TSV or CSV with `method` and
+`sequence` columns. The example uses the repository's synthetic table.
+
+```bash
+python -m designchord composition --input examples/proposals.tsv --synthetic --lang zh -o runs/composition
+```
+
+Open `index.html` in the output directory. Each labelled proposal counts once,
+including repeats and records outside the selected prediction set. Length sums
+all chains in a record. Frequencies pool standard residues, so longer records
+contribute more observations. Unknown residues (`X`) count toward length only.
+The output includes `composition.tsv`, `lengths.tsv` and `summary.json`.
+
+To summarize a reference structure, pass a single-model `.pdb`, `.cif`,
+`.mmcif` or `.cif.zst` file to `composition --input`. This read-only mode
+labels the report `REFERENCE`. It counts observed amino acids across named
+chains and records each chain's length in `lengths.tsv`. The reader requires
+a Cα atom for each recognized amino acid. Missing residues listed only in
+SEQRES are excluded. Codes outside the standard 20 count toward length only.
+Reference reports contain no proposal counts or comparisons between methods.
+
 The [retrospective assessment](docs/assessment.md) compares masked forecasts with matched observations across five endpoints. The first example uses synthetic values. The second verifies published soluble expression results on a single test set. Both run offline from a source checkout with Python 3.10 or later.
 
 ```bash
