@@ -70,10 +70,13 @@ class ConsensusTests(unittest.TestCase):
             ],
             [(gpt, llama, 0.33, 0.52)],
         )
-        self.assertIn("0.44", (self.out / "index.html").read_text(encoding="utf8"))
+        html = (self.out / "index.html").read_text(encoding="utf8")
+        self.assertIn('<html lang="en">', html)
+        self.assertIn("Show reference", html)
+        self.assertIn("0.44", html)
 
     def test_synthetic_partial_panel(self):
-        status = self.cli("--synthetic", "--lang", "zh")
+        status = self.cli("--synthetic")
         self.assertEqual(status, 0, self.errors.getvalue())
         data = self.summary()
         self.assertEqual(data["source"], "SYNTHETIC")
@@ -103,7 +106,9 @@ class ConsensusTests(unittest.TestCase):
             ],
         )
         html = (self.out / "index.html").read_text(encoding="utf8")
-        self.assertIn("合成", html)
+        self.assertIn('<html lang="en">', html)
+        self.assertIn("Synthetic example", html)
+        self.assertIn("Agreement matrix", html)
         self.assertNotIn('id="ref"', html)
         self.assertNotIn("doi.org", html)
         matrix = html.split('<table class="matrix">')[1].split("</table>")[0]
@@ -141,7 +146,7 @@ class ConsensusTests(unittest.TestCase):
 
     def test_signed_gaps_and_missing_sd(self):
         self.src.write_text(VALID, encoding="utf8")
-        status = self.cli("--input", str(self.src), "--lang", "zh")
+        status = self.cli("--input", str(self.src))
         self.assertEqual(status, 0, self.errors.getvalue())
         data = self.summary()
         self.assertEqual(data["input_sha256"], digest(self.src))
@@ -154,7 +159,10 @@ class ConsensusTests(unittest.TestCase):
             self.assertEqual((pair["left"], pair["right"]), ("A", "B"))
             self.assertAlmostEqual(float(pair["left_gap"]), -0.5)
             self.assertAlmostEqual(float(pair["right_gap"]), 0.6)
-        self.assertRegex((self.out / "index.html").read_text(encoding="utf8"), r"[\u4e00-\u9fff]")
+        html = (self.out / "index.html").read_text(encoding="utf8")
+        self.assertIn('<html lang="en">', html)
+        self.assertIn("Archived study summaries", html)
+        self.assertIn("SD missing", html)
 
     def test_invalid_numbers(self):
         for value in ("", "nan", "inf", "-1.01", "1.01", "bad"):

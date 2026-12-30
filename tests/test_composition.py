@@ -24,16 +24,7 @@ class CompositionTests(unittest.TestCase):
         self.input.write_text("method\tsequence\nA\tAA\na\tAA\nb\tCXXXA\n\tGG\n")
         with contextlib.redirect_stdout(io.StringIO()):
             status = main(
-                [
-                    "composition",
-                    "--input",
-                    str(self.input),
-                    "--synthetic",
-                    "--lang",
-                    "zh",
-                    "-o",
-                    str(self.out),
-                ]
+                ["composition", "--input", str(self.input), "--synthetic", "-o", str(self.out)]
             )
         self.assertEqual(status, 0)
         data = json.loads((self.out / "summary.json").read_text())
@@ -50,7 +41,10 @@ class CompositionTests(unittest.TestCase):
             cells = list(csv.DictReader(f, delimiter="\t"))
         self.assertEqual(len(cells), 60)
         self.assertTrue(all(c["source"] == "SYNTHETIC" for c in cells))
-        self.assertIn("不完全相同", (self.out / "index.html").read_text())
+        html = (self.out / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<html lang="en">', html)
+        self.assertIn("Lengths vary across proposals.", html)
+        self.assertIn("Frequency by source", html)
         self.assertNotIn("CXXXA", str(data))
 
     def test_preselection_archive_preserves_duplicates_and_multichain_totals(self):
@@ -99,7 +93,7 @@ class CompositionTests(unittest.TestCase):
         )
         stream = io.StringIO()
         with contextlib.redirect_stdout(stream):
-            status = main(["composition", "--input", str(src), "--lang", "zh", "-o", str(self.out)])
+            status = main(["composition", "--input", str(src), "-o", str(self.out)])
         self.assertEqual(status, 0)
         self.assertIn("REFERENCE", stream.getvalue())
         self.assertNotIn("proposals", stream.getvalue())
@@ -113,7 +107,10 @@ class CompositionTests(unittest.TestCase):
         self.assertEqual(data["pooled"]["fractions"]["T"], 0)
         html = (self.out / "index.html").read_text()
         self.assertIn("a&amp;b.pdb", html)
-        self.assertIn("参考结构", html)
+        self.assertIn('<html lang="en">', html)
+        self.assertIn("Reference structure composition", html)
+        self.assertIn("<b>G</b>Glycine", html)
+        self.assertIn("<b>A</b>Alanine", html)
         self.assertIn(data["input_sha256"][src.name], html)
         with (self.out / "composition.tsv").open() as f:
             cells = list(csv.DictReader(f, delimiter="\t"))

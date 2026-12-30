@@ -33,9 +33,13 @@ class GeneratedReportTests(unittest.TestCase):
         self.assertIn("Comparison of protein sequence generation models", view)
         self.assertIn("Synthetic demonstration data", view)
         self.assertIn("Source labels", view)
-        for name in ("index.html", "zh.html", "composition.tsv", "lengths.tsv"):
+        self.assertIn('<html lang="en">', view)
+        for name in ("index.html", "composition.tsv", "lengths.tsv"):
             self.assertIn(f'href="composition/{name}"', view)
             self.assertTrue((directory / "composition" / name).is_file())
+        heatmap = (directory / "composition" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<html lang="en">', heatmap)
+        self.assertIn("Generated sequence composition", heatmap)
         actual = json.loads((directory / "composition" / "summary.json").read_text())
         with (self.root / "proposals.tsv").open() as f:
             records = list(csv.DictReader(f, delimiter="\t"))
