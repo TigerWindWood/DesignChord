@@ -1,19 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
-     width="1440" height="392" viewBox="0 0 1440 392" role="img" aria-labelledby="title desc">
-  <title id="title">DesignChord multi-model protein design workflow</title>
-  <desc id="desc">ProteinMPNN and ESM-IF1 propose sequences for a shared backbone.
-    Identical prediction inputs are grouped with both source labels retained.
-    Saved sequences can enter at this step. AlphaFold 3 or saved predictions supply
-    structures for comparison to the reference. The report separates backbone
-    recovery and prediction confidence. The colored sequence strips are schematic.</desc>
+     width="1440" height="824" viewBox="0 0 1440 824" role="img" aria-labelledby="title desc">
+  <title id="title">DesignChord benchmark with five models and four design modes</title>
+  <desc id="desc">ProteinMPNN, ESM-IF1, ESM3, FAMPNN and RFD4-Proteina contributed
+    fixed-backbone and sequence-constrained designs.
+    FAMPNN and RFD4-Proteina also contributed side-chain-constrained designs.
+    ESM3 and RFD4-Proteina contributed partial-backbone designs. Sequence metrics,
+    AlphaFold 3 structures and ProtTimbre predictions inform a weighted score from 0 to 100.
+    Ranks are calculated within each mode, sample and condition. The bars show scoring weights.</desc>
   <defs>
     <style>
-      text { font-family: "Inter", "Segoe UI", Arial, sans-serif; text-anchor: middle }
-      .stage { font-size: 27px; font-weight: 700; letter-spacing: -.7px; fill: #132f45 }
-      .caption { font-size: 22px; fill: #395367 }
-      .model { font-weight: 650; font-size: 23px }
-      .arrow { fill: none; stroke: #627e8c; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
-      .branch { fill: none; stroke-width: 3; stroke-linecap: round }
+      text { font-family: "Inter", "Segoe UI", Arial, "Liberation Sans", sans-serif; text-anchor: middle; fill: #173449 }
+      .heading { font-size: 29px; font-weight: 700; letter-spacing: -.65px }
+      .label { font-size: 23px; font-weight: 600 }
+      .small { font-size: 21px; fill: #405a6d }
+      .mode { font-size: 19.5px; font-weight: 600; letter-spacing: -.6px; fill: #086f69 }
+      .left { text-anchor: start }
+      .model { font-size: 24px; font-weight: 600; text-anchor: start }
+      .bar { font-size: 22px; font-weight: 700; fill: #fff; font-variant-numeric: tabular-nums }
+      .arrow { fill: none; stroke: #607e8d; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round }
     </style>
     <linearGradient id="sea" x1="0" x2="1" y1="0" y2="0">
       <stop stop-color="#07615f"/><stop offset=".25" stop-color="#11a09b"/>
@@ -58,100 +62,148 @@
       <path fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"
             d="M67 174Q92 189 94 171M180 121Q204 105 196 85"/>
     </g>
-    <!-- Matching strips encode the same sequence in a common prediction context. -->
-    <g id="seq1">
-      <rect width="20" height="20" rx="4"/><rect x="24" width="20" height="20" rx="4" opacity=".42"/>
-      <rect x="48" width="20" height="20" rx="4" opacity=".7"/><rect x="72" width="20" height="20" rx="4"/>
-      <rect x="96" width="20" height="20" rx="4" opacity=".3"/><rect x="120" width="20" height="20" rx="4" opacity=".72"/>
-      <rect x="144" width="20" height="20" rx="4"/><rect x="168" width="20" height="20" rx="4" opacity=".46"/>
+    <g id="used">
+      <circle r="16"/>
+      <path d="M-7 0L-2 5 8 -6" fill="none" stroke="white" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
     </g>
-    <g id="shared" fill="#d47a30">
-      <rect width="20" height="20" rx="4" opacity=".44"/><rect x="24" width="20" height="20" rx="4"/>
-      <rect x="48" width="20" height="20" rx="4" opacity=".66"/><rect x="72" width="20" height="20" rx="4" opacity=".38"/>
-      <rect x="96" width="20" height="20" rx="4"/><rect x="120" width="20" height="20" rx="4" opacity=".78"/>
-      <rect x="144" width="20" height="20" rx="4" opacity=".36"/><rect x="168" width="20" height="20" rx="4"/>
-    </g>
-    <g id="seq2">
-      <rect width="20" height="20" rx="4" opacity=".65"/><rect x="24" width="20" height="20" rx="4" opacity=".35"/>
-      <rect x="48" width="20" height="20" rx="4"/><rect x="72" width="20" height="20" rx="4" opacity=".6"/>
-      <rect x="96" width="20" height="20" rx="4" opacity=".86"/><rect x="120" width="20" height="20" rx="4"/>
-      <rect x="144" width="20" height="20" rx="4" opacity=".42"/><rect x="168" width="20" height="20" rx="4" opacity=".76"/>
+    <path id="unused" d="M-8 0H8" stroke="#a8bbc6" stroke-width="3" stroke-linecap="round"/>
+    <g id="strand">
+      <rect width="13" height="16" rx="3"/>
+      <rect x="17" width="13" height="16" rx="3" opacity=".46"/>
+      <rect x="34" width="13" height="16" rx="3" opacity=".8"/>
+      <rect x="51" width="13" height="16" rx="3" opacity=".32"/>
+      <rect x="68" width="13" height="16" rx="3"/>
+      <rect x="85" width="13" height="16" rx="3" opacity=".65"/>
     </g>
   </defs>
-  <rect x="1" y="1" width="1438" height="390" rx="24" fill="url(#paper)" stroke="#dce6ed" stroke-width="2"/>
-  <g class="stage">
-    <text x="125" y="51">Backbone</text>
-    <text x="412" y="51">Sequence design</text>
-    <text x="715" y="51">Distinct inputs</text>
-    <text x="1018" y="51">Structure prediction</text>
-    <text x="1307" y="51">Evaluation</text>
+  <rect x="1" y="1" width="1438" height="822" rx="22" fill="url(#paper)" stroke="#dce6ed" stroke-width="2"/>
+  <text class="heading" x="136" y="51">Design input</text>
+  <text class="heading" x="622" y="51">5 models · 4 design modes</text>
+  <text class="heading" x="1226" y="51">Candidate evaluation</text>
+
+  <g id="reference">
+    <use xlink:href="#fold" transform="translate(30 114) rotate(-10 100 95)" color="#0f6667" fill="url(#sea)"/>
+    <text class="small" x="132" y="352">Reference backbone</text>
+    <text class="small" x="132" y="381">and constraints</text>
+    <g class="arrow"><path d="M242 230H277"/><use xlink:href="#tip" x="277" y="230"/></g>
   </g>
 
-  <!-- A single backbone feeds two different design methods. -->
-  <use xlink:href="#fold" transform="translate(28 101) rotate(-10 100 95) scale(.95)" color="#0f6667" fill="url(#sea)"/>
-  <g class="arrow">
-    <path d="M235 195H255Q270 195 270 180V154Q270 139 285 139H301"/>
-    <path d="M255 195Q270 195 270 210V236Q270 251 285 251H301"/>
-    <use xlink:href="#tip" x="301" y="139"/><use xlink:href="#tip" x="301" y="251"/>
-  </g>
-  <g class="model">
-    <text x="412" y="97" fill="#08796f">ProteinMPNN</text>
-    <text x="412" y="209" fill="#435aa1">ESM-IF1</text>
-  </g>
-  <use xlink:href="#seq1" x="318" y="112" fill="#078f82"/>
-  <use xlink:href="#shared" x="318" y="146"/>
-  <use xlink:href="#shared" x="318" y="224"/>
-  <use xlink:href="#seq2" x="318" y="258" fill="#526dc1"/>
-
-  <!-- Two matching proposals converge. The other two inputs stay separate. -->
-  <g class="branch">
-    <path stroke="#159c8e" d="M518 122C559 122 563 129 602 129"/>
-    <path stroke="#d47a30" d="M518 156C556 156 550 195 582 195H602M518 234C556 234 550 195 582 195"/>
-    <path stroke="#5c76bf" d="M518 268C559 268 563 261 602 261"/>
-  </g>
-  <circle cx="602" cy="129" r="6" fill="#087f74"/>
-  <circle cx="602" cy="195" r="6" fill="#d47a30"/>
-  <circle cx="602" cy="261" r="6" fill="#526dc1"/>
-  <use xlink:href="#seq1" x="620" y="119" fill="#078f82"/>
-  <use xlink:href="#shared" x="620" y="185"/>
-  <use xlink:href="#seq2" x="620" y="251" fill="#526dc1"/>
-  <text x="715" y="171" font-size="19" font-weight="600" fill="#a45719">Both models</text>
-  <g class="arrow">
-    <path d="M822 129Q848 129 853 153L860 180Q863 195 878 195H895M822 195H880M822 261Q848 261 853 237L860 210Q863 195 878 195"/>
-    <use xlink:href="#tip" x="895" y="195"/>
-  </g>
-
-  <!-- The same fold is shown again to indicate structure comparison. -->
-  <use xlink:href="#fold" transform="translate(922 105) rotate(-6 100 95) scale(.95)" color="#108078" fill="url(#sea)" opacity=".30"/>
-  <use xlink:href="#fold" transform="translate(920 97) rotate(-12 100 95) scale(.95)" color="#2d528d" fill="url(#blue)"/>
-  <g class="arrow"><path d="M1134 195H1185"/><use xlink:href="#tip" x="1185" y="195"/></g>
-
-  <!-- Schematic report icon. -->
-  <g transform="translate(1224 98)">
-    <rect x="7" y="8" width="166" height="188" rx="13" fill="#dfe9f0"/>
-    <path d="M14 0H126L166 40V174Q166 188 152 188H14Q0 188 0 174V14Q0 0 14 0Z" stroke="#628197" stroke-width="3" fill="#fff"/>
-    <path d="M126 0V28Q126 40 138 40H166" fill="#e0ecf3" stroke="#628197" stroke-width="3"/>
-    <path stroke="#254d66" stroke-width="7" stroke-linecap="round" d="M22 27H89"/>
-    <path d="M22 106H143" stroke="#c7d9de" stroke-width="3"/>
-    <g fill="#169b8d">
-      <rect x="24" y="77" width="16" height="28" rx="3"/>
-      <rect x="45" y="54" width="16" height="51" rx="3"/>
-      <rect x="66" y="65" width="16" height="40" rx="3"/>
+  <!-- Check marks denote participation in this benchmark. -->
+  <g id="coverage">
+    <rect x="297" y="139" width="669" height="53" rx="8" fill="#edf4f6"/>
+    <rect x="297" y="245" width="669" height="53" rx="8" fill="#edf4f6"/>
+    <rect x="297" y="351" width="669" height="53" rx="8" fill="#edf4f6"/>
+    <text class="label left" x="312" y="118">Model</text>
+    <text class="mode" x="544" y="91">Fixed<tspan x="544" dy="26">backbone</tspan></text>
+    <text class="mode" x="670" y="91">Sequence<tspan x="670" dy="26">constraints</tspan></text>
+    <text class="mode" x="795" y="91">Side-chain<tspan x="795" dy="26">constraints</tspan></text>
+    <text class="mode" style="fill:#415f9d" x="913" y="91">Partial<tspan x="913" dy="26">backbone</tspan></text>
+    <g id="proteinmpnn" transform="translate(0 166)">
+      <text class="model" x="312" y="8">ProteinMPNN</text>
+      <use xlink:href="#used" x="544" fill="#098678"/><use xlink:href="#used" x="670" fill="#098678"/>
+      <use xlink:href="#unused" x="795"/><use xlink:href="#unused" x="913"/>
     </g>
-    <g fill="#5c76bf">
-      <rect x="87" y="85" width="16" height="20" rx="3"/>
-      <rect x="108" y="62" width="16" height="43" rx="3"/>
-      <rect x="129" y="73" width="16" height="32" rx="3"/>
+    <g id="esm-if1" transform="translate(0 219)">
+      <text class="model" x="312" y="8">ESM-IF1</text>
+      <use xlink:href="#used" x="544" fill="#098678"/><use xlink:href="#used" x="670" fill="#098678"/>
+      <use xlink:href="#unused" x="795"/><use xlink:href="#unused" x="913"/>
     </g>
-    <g stroke-width="6" stroke-linecap="round" stroke="#adc1ce">
-      <path d="M24 127H66 M84 127H141 M24 145H66 M84 145H126 M24 163H66 M84 163H135"/>
+    <g id="esm3" transform="translate(0 272)">
+      <text class="model" x="312" y="8">ESM3</text>
+      <use xlink:href="#used" x="544" fill="#098678"/><use xlink:href="#used" x="670" fill="#098678"/>
+      <use xlink:href="#unused" x="795"/><use xlink:href="#used" x="913" fill="#496bb7"/>
+    </g>
+    <g id="fampnn" transform="translate(0 325)">
+      <text class="model" x="312" y="8">FAMPNN</text>
+      <use xlink:href="#used" x="544" fill="#098678"/><use xlink:href="#used" x="670" fill="#098678"/>
+      <use xlink:href="#used" x="795" fill="#098678"/><use xlink:href="#unused" x="913"/>
+    </g>
+    <g id="rfd4-proteina" transform="translate(0 378)">
+      <text class="model" x="312" y="8">RFD4-Proteina</text>
+      <use xlink:href="#used" x="544" fill="#098678"/><use xlink:href="#used" x="670" fill="#098678"/>
+      <use xlink:href="#used" x="795" fill="#098678"/><use xlink:href="#used" x="913" fill="#496bb7"/>
     </g>
   </g>
-  <g class="caption">
-    <text x="125" y="328">Supplied or</text><text x="125" y="356">generated structure</text>
-    <text x="412" y="328">Model outputs or</text><text x="412" y="356">imported sequences</text>
-    <text x="715" y="328">Merge identical inputs</text><text x="715" y="356">and keep all sources</text>
-    <text x="1018" y="328">AlphaFold 3 or</text><text x="1018" y="356">saved predictions</text>
-    <text x="1307" y="328">Backbone RMSD</text><text x="1307" y="356">and confidence</text>
+  <g class="arrow"><path d="M982 230H1017"/><use xlink:href="#tip" x="1017" y="230"/></g>
+
+  <g id="assessment">
+    <use xlink:href="#strand" x="1048" y="90" fill="#0b9081"/>
+    <use xlink:href="#strand" x="1048" y="111" fill="#d68239" transform="rotate(180 1097 119)"/>
+    <use xlink:href="#strand" x="1048" y="132" fill="#5271bb"/>
+    <text class="model" x="1170" y="114">Sequences</text>
+    <text class="small left" x="1170" y="144">Composition &amp; diversity</text>
+    <use xlink:href="#fold" transform="translate(1047 185) rotate(-6 50 50) scale(.54)" color="#108078" fill="url(#sea)" opacity=".35"/>
+    <use xlink:href="#fold" transform="translate(1041 180) rotate(-12 50 50) scale(.54)" color="#2d528d" fill="url(#blue)"/>
+    <text class="model" x="1170" y="226">AlphaFold 3 (AF3)</text>
+    <text class="small left" x="1170" y="256">Structure recovery</text>
+    <g transform="translate(1052 319)">
+      <path d="M-4 64H95" stroke="#a3b9c8" stroke-width="3" stroke-linecap="round"/>
+      <rect y="36" width="14" height="26" rx="3" fill="#5775bb"/>
+      <rect x="19" y="10" width="14" height="52" rx="3" fill="#148d86"/>
+      <rect x="38" y="26" width="14" height="36" rx="3" fill="#5abaae"/>
+      <rect x="57" width="14" height="62" rx="3" fill="#5775bb"/>
+      <rect x="76" y="21" width="14" height="41" rx="3" fill="#db8f49"/>
+    </g>
+    <text class="model" x="1170" y="343">ProtTimbre</text>
+    <text class="small left" x="1170" y="373">Predicted properties</text>
+  </g>
+  <path d="M28 431H691M749 431H1412" fill="none" stroke="#cddde3" stroke-width="2"/>
+  <path d="M720 418V445M711 436L720 445 729 436" class="arrow"/>
+
+  <!-- Bar lengths are proportional to the archived benchmark weights. -->
+  <g id="weights">
+    <text class="heading left" x="40" y="487">Composite score</text>
+    <text class="small left" x="337" y="486">Weighted sum on a 0–100 scale</text>
+    <circle cx="49" cy="529" r="8" fill="#098678"/>
+    <text class="label left" x="69" y="537">Fixed backbone · Sequence constraints · Side-chain constraints</text>
+    <g id="standard-weights" transform="translate(40 555)">
+      <rect width="300" height="57" fill="#105e64"/>
+      <rect x="300" width="300" height="57" fill="#108277"/>
+      <rect x="600" width="200" height="57" fill="#4368b4"/>
+      <rect x="800" width="200" height="57" fill="#7256a7"/>
+      <text class="bar" x="150" y="37">Global AF3 30%</text>
+      <text class="bar" x="450" y="37">Core geometry 30%</text>
+      <text class="bar" x="700" y="37">Sequence 20%</text>
+      <text class="bar" x="900" y="37">Properties 20%</text>
+    </g>
+    <circle cx="49" cy="646" r="8" fill="#496bb7"/>
+    <text class="label left" x="69" y="654">Partial backbone</text>
+    <g id="partial-weights" transform="translate(40 672)">
+      <rect width="200" height="74" fill="#105e64"/>
+      <rect x="200" width="200" height="74" fill="#108277"/>
+      <rect x="400" width="150" height="74" fill="#4368b4"/>
+      <rect x="550" width="150" height="74" fill="#7256a7"/>
+      <rect x="700" width="200" height="74" fill="#a55c1b"/>
+      <rect x="900" width="50" height="74" fill="#954935"/>
+      <rect x="950" width="50" height="74" fill="#47576e"/>
+      <text class="bar" x="100" y="30">Global AF3<tspan x="100" dy="29">20%</tspan></text>
+      <text class="bar" x="300" y="30">Core geometry<tspan x="300" dy="29">20%</tspan></text>
+      <text class="bar" x="475" y="30">Sequence<tspan x="475" dy="29">15%</tspan></text>
+      <text class="bar" x="625" y="30">Properties<tspan x="625" dy="29">15%</tspan></text>
+      <text class="bar" x="800" y="30">AF3 free region<tspan x="800" dy="29">20%</tspan></text>
+      <text class="bar" style="font-size:20px" x="925" y="44">5%</text>
+      <text class="bar" style="font-size:20px" x="975" y="44">5%</text>
+    </g>
+    <rect x="516" y="774" width="18" height="18" rx="4" fill="#954935"/>
+    <text class="small left" x="546" y="790">Original free region</text>
+    <rect x="768" y="774" width="18" height="18" rx="4" fill="#47576e"/>
+    <text class="small left" x="798" y="790">Refolding consistency</text>
+  </g>
+  <g class="arrow"><path d="M1062 643H1103"/><use xlink:href="#tip" x="1103" y="643"/></g>
+  <g id="ranking">
+    <text class="heading" x="1260" y="487">Ranked results</text>
+    <g transform="translate(1160 523)">
+      <rect width="203" height="130" x="5" y="6" rx="13" fill="#dfe9f0"/>
+      <rect width="203" height="130" rx="13" stroke="#99afbf" stroke-width="2" fill="#fff"/>
+      <text class="label" x="26" y="37">1</text>
+      <text class="label" x="26" y="74">2</text>
+      <text class="label" x="26" y="111">3</text>
+      <rect x="49" y="20" width="132" height="19" rx="4" fill="#137d7b"/>
+      <rect x="49" y="57" width="103" height="19" rx="4" fill="#48a69e"/>
+      <rect x="49" y="94" width="78" height="19" rx="4" fill="#77bdb5"/>
+    </g>
+    <text class="label" x="1260" y="698">Candidate ranks</text>
+    <text class="small" x="1260" y="729">by mode, sample and condition</text>
+    <text class="label" x="1260" y="777">Mean score by model</text>
   </g>
 </svg>
