@@ -3,12 +3,17 @@
 **A multi-model protein design workflow.**
 
 DesignChord tracks which models proposed each sequence and compares predicted
-structures with a reference. The benchmark compares **ProteinMPNN, ESM-IF1,
-ESM3, FAMPNN and RFD4-Proteina** across four design modes.
+structures with a reference. It provides direct sequence generation interfaces
+for **ProteinMPNN** and **ESM-IF1**.
 
-![All five models contributed fixed-backbone and sequence-constrained designs. FAMPNN and RFD4-Proteina contributed side-chain designs. ESM3 and RFD4-Proteina contributed partial-backbone designs. Sequence metrics, AlphaFold 3 structures and ProtTimbre predictions contribute to a score from 0 to 100.](docs/assets/workflow.svg)
+The figure summarizes a **completed five-model benchmark** that also included
+**ESM3**, **FAMPNN** and **RFD4-Proteina**. DesignChord can evaluate the
+archived results from all four design modes. This release does not run the
+full benchmark end to end.
 
-[Quick start](#installation-and-example-analysis) · [14 model and mode combinations](docs/workflow.md#benchmark-coverage) · [Example inputs](examples/) · [Scoring weights](designchord/benchmark_final_evaluation/README.md#scoring-weights) · [Reproducibility](docs/verification.md)
+![The archived benchmark covered 14 combinations of five models and four design modes. The figure shows model participation, evaluation summaries, composite scores and ranks.](docs/assets/workflow.svg)
+
+[Quick start](#installation-and-example-analysis) · [Benchmark coverage](docs/workflow.md#benchmark-coverage) · [Example inputs](examples/) · [Final evaluation](#evaluating-previously-recorded-results) · [Reproducibility](docs/verification.md)
 
 ## Installation and example analysis
 
@@ -49,10 +54,6 @@ For sequence-only inputs, an exact match requires identical sequences after case
 The method count describes overlap in the sampled sequences. Related models may share biases, and an empty intersection does not imply poor backbone recovery.
 
 ### Example configurations
-
-DesignChord can run ProteinMPNN and ESM-IF1 directly. You can also start
-from saved sequences or predictions. The [five-model evaluation](#evaluating-previously-recorded-results)
-uses completed benchmark archives.
 
 The [model settings](docs/workflow.md#model-settings) distinguish the number of sequences proposed per backbone from the number of structures predicted per sequence. By default, AlphaFold 3 (AF3) receives five random seeds and generates five samples per seed with ten recycles, for a total of **25 predicted structures per input**. Imported AF3 jobs retain their original seeds.
 

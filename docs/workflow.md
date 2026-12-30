@@ -4,10 +4,10 @@
 
 ## Benchmark coverage
 
-The benchmark compares five models across four design modes. Each check mark
-identifies a combination used in the benchmark, for a total of 14.
+The figure and table describe a completed benchmark. Each check mark identifies
+one of the 14 combinations of model and design mode represented in the archive.
 
-![Model coverage by design mode, followed by sequence analysis, AlphaFold 3 structure comparison and ProtTimbre property prediction. Two sets of weights produce candidate scores and ranks within each mode, sample and condition.](assets/workflow.svg)
+![The archived benchmark compares five models across four modes. The lower panel shows the two sets of scoring weights and the reported rankings.](assets/workflow.svg)
 
 | Design mode | Models evaluated | Count |
 | --- | --- | ---: |
@@ -16,10 +16,16 @@ identifies a combination used in the benchmark, for a total of 14.
 | Side-chain constraints | FAMPNN and RFD4-Proteina | 2 |
 | Partial backbone | ESM3 and RFD4-Proteina | 2 |
 
-The [generation example](../examples/generation.json) runs ProteinMPNN and
-ESM-IF1 directly. The [final evaluation](#final-evaluation-of-four-mode-archives)
-reads archived results for all five models, including ESM3, FAMPNN and
-RFD4-Proteina.
+## Package coverage
+
+The [generation example](../examples/generation.json) covers both sequence
+generation interfaces in this release, ProteinMPNN and ESM-IF1. ESM3, FAMPNN
+and RFD4-Proteina appear as sources of previously generated results. A source
+label records provenance and does not imply that DesignChord ran the model.
+
+The four design modes describe the archived experiments. The package does not
+offer a four-mode generation workflow. Its [final evaluation](#final-evaluation-of-four-mode-archives)
+is a separate analysis of completed archives.
 
 ## Input formats
 

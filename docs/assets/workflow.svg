@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
      width="1440" height="824" viewBox="0 0 1440 824" role="img" aria-labelledby="title desc">
-  <title id="title">DesignChord benchmark with five models and four design modes</title>
-  <desc id="desc">ProteinMPNN, ESM-IF1, ESM3, FAMPNN and RFD4-Proteina contributed
+  <title id="title">Archived benchmark with five models and four design modes</title>
+  <desc id="desc">Check marks show which models participated in the archived benchmark.
+    ProteinMPNN, ESM-IF1, ESM3, FAMPNN and RFD4-Proteina contributed
     fixed-backbone and sequence-constrained designs.
     FAMPNN and RFD4-Proteina also contributed side-chain-constrained designs.
     ESM3 and RFD4-Proteina contributed partial-backbone designs. Sequence metrics,
@@ -78,7 +79,7 @@
   </defs>
   <rect x="1" y="1" width="1438" height="822" rx="22" fill="url(#paper)" stroke="#dce6ed" stroke-width="2"/>
   <text class="heading" x="136" y="51">Design input</text>
-  <text class="heading" x="622" y="51">5 models · 4 design modes</text>
+  <text class="heading" x="622" y="51">Benchmark · 5 models · 4 modes</text>
   <text class="heading" x="1226" y="51">Candidate evaluation</text>
 
   <g id="reference">
