@@ -55,6 +55,16 @@ A successful run ends with `REPLAY_OK`. The file `runs/verification-demo/replay.
 
 An analysis requires a versioned task definition, a directory or ZIP archive containing the source records, and a separate output directory.
 
+The JSON task definition and individual CSV, TSV and JSON tables can be
+gzip-compressed. Keep the `.gz` suffix in the filename and declare the
+underlying table format as usual. A checksum for a compressed file covers its
+stored bytes, including the gzip header. The verifier reads compressed tables
+inside ZIP archives without extracting them.
+
+The verifier checks the resolved report paths before writing. A link inside
+the report directory cannot redirect an audit into the input directory or
+outside the selected output root.
+
 ```bash
 python3 -m designchord verify \
   --config examples/verification/paired/task.json \
@@ -161,7 +171,9 @@ Task definitions are trusted configuration files. The exported tables retain ori
 
 ## Supplementary diagnostics
 
-The [example tables](../examples/verification/checks/) support five standalone checks. The grouped-table command uses a separate configuration schema. Its optional `--out` argument specifies a new directory for `summary.json` and `comparison.tsv`.
+The [example tables](../examples/verification/checks/) support five standalone checks.
+The grouped-table command uses a separate configuration schema. The first three
+commands accept plain or gzip-compressed files and print JSON to standard output.
 
 ```bash
 d=examples/verification/checks
@@ -180,6 +192,26 @@ python3 -m designchord.checks.blind < "$d/receipt_demo.json"
 | `timing` | Pairs new observations with matching workloads, devices, resource budgets and clocks. Failed and reused runs are counted separately. |
 | `labels` | Registers anonymized identifiers without reading the associated source files. |
 | `blind` | Compares the supplied metadata with a separately retained fingerprint (`--anchor`). This check covers metadata alone and provides no evidence about experimental outcomes. |
+
+### Saving diagnostic reports
+
+Add `--out DIRECTORY` to any of the following checks to save the JSON result
+as `summary.json` alongside a TSV file. Each check writes both files in a
+temporary directory and publishes them together. An existing destination is
+left untouched.
+
+| Check | Detail file | Contents |
+| --- | --- | --- |
+| `table` | `comparison.tsv` | Recorded and recalculated values by group and metric |
+| `replicates` | `replicates.tsv` | Observation counts, standard errors and their ratio by group |
+| `timing` | `pairs.tsv` | Time ratios by case and pair, with reasons for exclusions |
+
+Numbered labels appear in natural order, so `run2` precedes `run10`.
+The timing and replicate summaries include the mean and sample standard
+deviation of defined ratios. With only one ratio the standard deviation is
+`null`. With none, both statistics are `null`. The two detail files show
+up to ten significant digits, leave missing values blank and retain zeroes.
+The JSON output preserves the full numeric values.
 
 ### Regression tests
 
