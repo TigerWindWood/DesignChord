@@ -2,11 +2,28 @@
 
 [Overview](../README.md) · [Installation](install.md) · [Verification of archived results](verification.md)
 
-DesignChord tracks three kinds of records throughout a protein design run. A **proposal** records a sequence and its source. A **prediction input** specifies the molecular system and prediction context. A **sample** is a single predicted structure associated with one input, random seed and sample index. Several proposals can map to one input, and each input can yield several samples.
+## Benchmark coverage
 
-![ProteinMPNN and ESM-IF1 design sequences on a shared backbone. Matching prediction inputs retain both model labels. Predicted structures are compared with the reference.](assets/workflow.svg)
+The benchmark compares five models across four design modes. Each check mark
+identifies a combination used in the benchmark, for a total of 14.
+
+![Model coverage by design mode, followed by sequence analysis, AlphaFold 3 structure comparison and ProtTimbre property prediction. Two sets of weights produce candidate scores and ranks within each mode, sample and condition.](assets/workflow.svg)
+
+| Design mode | Models evaluated | Count |
+| --- | --- | ---: |
+| Fixed backbone | ProteinMPNN, ESM-IF1, ESM3, FAMPNN and RFD4-Proteina | 5 |
+| Sequence constraints | ProteinMPNN, ESM-IF1, ESM3, FAMPNN and RFD4-Proteina | 5 |
+| Side-chain constraints | FAMPNN and RFD4-Proteina | 2 |
+| Partial backbone | ESM3 and RFD4-Proteina | 2 |
+
+The [generation example](../examples/generation.json) runs ProteinMPNN and
+ESM-IF1 directly. The [final evaluation](#final-evaluation-of-four-mode-archives)
+reads archived results for all five models, including ESM3, FAMPNN and
+RFD4-Proteina.
 
 ## Input formats
+
+DesignChord tracks three kinds of records throughout a protein design run. A **proposal** records a sequence and its source. A **prediction input** specifies the molecular system and prediction context. A **sample** is a single predicted structure associated with one input, random seed and sample index. Several proposals can map to one input, and each input can yield several samples.
 
 | Source | Required information | Treatment of records |
 | --- | --- | --- |
@@ -170,12 +187,18 @@ Run directories may contain unpublished sequences, absolute paths and configurat
 
 ## Final evaluation of four-mode archives
 
-For a completed benchmark with fixed backbone, sequence constraints, side-chain
-constraints and partial backbone, see [step 005](../designchord/benchmark_final_evaluation/README.md).
-It uses the benchmark's original task manifests, component tables and archived
-AF3 predictions. The `Score` and `Rank` fields compare candidates within one
-mode, sample and condition. The `best_score` above is AF3's ranking score for
-a structure sample within a single prediction input.
+[Step 005](../designchord/benchmark_final_evaluation/README.md) uses the
+benchmark's task manifests, component tables and archived AF3 predictions.
+The [scoring weights](../designchord/benchmark_final_evaluation/README.md#scoring-weights)
+are the same for fixed backbone, sequence constraints and side-chain constraints.
+Partial backbone also includes two free-region terms and refolding consistency.
+
+`Score` is the weighted sum of component scores on a 0–100 scale. `Rank`
+starts over for each mode, sample and condition. When several models propose
+the same sequence, the displayed table keeps its highest-scoring representative
+and lists all contributing models. Model means include every original candidate.
+The `best_score` above is AF3's ranking score for a structure sample within
+a single prediction input.
 
 ## Biophysical evidence
 

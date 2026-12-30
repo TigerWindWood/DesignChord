@@ -2,14 +2,13 @@
 
 **A multi-model protein design workflow.**
 
-DesignChord runs multiple sequence design models on a shared protein backbone.
-It tracks which models proposed each sequence, groups identical prediction
-inputs and compares predicted structures with the reference backbone. You can
-also start from saved sequences or structure predictions.
+DesignChord tracks which models proposed each sequence and compares predicted
+structures with a reference. The benchmark compares **ProteinMPNN, ESM-IF1,
+ESM3, FAMPNN and RFD4-Proteina** across four design modes.
 
-![ProteinMPNN and ESM-IF1 design sequences on a shared backbone. Matching prediction inputs retain both model labels. Predicted structures are compared with the reference.](docs/assets/workflow.svg)
+![All five models contributed fixed-backbone and sequence-constrained designs. FAMPNN and RFD4-Proteina contributed side-chain designs. ESM3 and RFD4-Proteina contributed partial-backbone designs. Sequence metrics, AlphaFold 3 structures and ProtTimbre predictions contribute to a score from 0 to 100.](docs/assets/workflow.svg)
 
-[Quick start](#installation-and-example-analysis) · [Workflow](docs/workflow.md) · [Example inputs](examples/) · [Final evaluation](designchord/benchmark_final_evaluation/README.md) · [Reproducibility](docs/verification.md)
+[Quick start](#installation-and-example-analysis) · [14 model and mode combinations](docs/workflow.md#benchmark-coverage) · [Example inputs](examples/) · [Scoring weights](designchord/benchmark_final_evaluation/README.md#scoring-weights) · [Reproducibility](docs/verification.md)
 
 ## Installation and example analysis
 
@@ -51,6 +50,10 @@ The method count describes overlap in the sampled sequences. Related models may 
 
 ### Example configurations
 
+DesignChord can run ProteinMPNN and ESM-IF1 directly. You can also start
+from saved sequences or predictions. The [five-model evaluation](#evaluating-previously-recorded-results)
+uses completed benchmark archives.
+
 The [model settings](docs/workflow.md#model-settings) distinguish the number of sequences proposed per backbone from the number of structures predicted per sequence. By default, AlphaFold 3 (AF3) receives five random seeds and generates five samples per seed with ten recycles, for a total of **25 predicted structures per input**. Imported AF3 jobs retain their original seeds.
 
 | Configuration | Scope |
@@ -58,7 +61,7 @@ The [model settings](docs/workflow.md#model-settings) distinguish the number of 
 | [prepare.json](examples/prepare.json) | All distinct prediction inputs, the default selection |
 | [shared.json](examples/shared.json) | Inputs proposed by at least two methods, with all proposals retained in the provenance table |
 | [native.json](examples/native.json) | Existing protein-only AF3 inputs, including complexes |
-| [Multi-model design](examples/generation.json) | Run ProteinMPNN and ESM-IF1 on the same backbone |
+| [Two-model example](examples/generation.json) | Run ProteinMPNN and ESM-IF1 on the same backbone |
 | [CPU test configuration](examples/generation_cpu.json) | [CPU integration test](docs/workflow.md#check-both-sequence-engines-on-a-cpu) for ProteinMPNN and ESM-IF1 |
 | [af3.json](examples/af3.json) | A local AF3 installation |
 
@@ -151,9 +154,12 @@ designchord evidence --input demo-run/run --biophysics examples/biophysics.tsv -
 
 The [four-mode benchmark](designchord/benchmark_final_evaluation/README.md) has
 a separate final scoring step for completed single-chain archives with 18 common
-core sites. It checks the original scores, reads saved AF3 structures and
-reports ranks within each sample and condition. The workbook includes model
-means calculated from all candidates, including repeated sequences.
+core sites. It combines sequence metrics, AF3 structure comparisons and
+ProtTimbre predictions into a **composite score from 0 to 100**. Fixed backbone,
+sequence constraints and side-chain constraints share the same [weights](designchord/benchmark_final_evaluation/README.md#scoring-weights).
+Partial backbone also accounts for the free region and refolding consistency.
+Candidates are ranked within each mode, sample and condition. Repeated
+sequences count toward each model's mean score.
 
 Install the [evaluation extra](docs/install.md#optional-final-evaluation) first.
 From the benchmark project root, run the following commands on a CPU node.
