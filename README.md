@@ -8,7 +8,7 @@ DesignChord can run external models on the same protein backbone or compare save
 - **Which outputs recur across models?** Check for identical sequences under the same prediction conditions. Repeats with the same source label count once toward overlap.
 - **How closely do predicted structures match the reference?** When predictions are available, compare each one with its reference and report prediction confidence separately.
 
-[中文简介](docs/zh.md) · [Installation](docs/install.md) · [Methods and configuration](docs/workflow.md) · [Example inputs](examples/) · [Reproducibility](docs/verification.md)
+[Installation](docs/install.md) · [Methods and configuration](docs/workflow.md) · [Example inputs](examples/) · [Reproducibility](docs/verification.md)
 
 ## Generated sequence composition
 
