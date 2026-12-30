@@ -14,6 +14,7 @@ import zlib
 from collections import Counter, defaultdict
 from contextlib import contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 OPERATIONS = {"mean": statistics.fmean, "median": statistics.median, "sum": math.fsum}
 
@@ -282,6 +283,26 @@ def audit(filename):
     }, checks
 
 
+def write_report(directory, summary, filename, columns, rows):
+    """Publish both files together without reusing an existing report directory."""
+    directory = Path(directory)
+    require(Path(filename).name == filename and filename.endswith(".tsv"), "invalid TSV name")
+    directory.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=directory.parent, prefix=".writing-") as tmp:
+        staged = Path(tmp) / "report"
+        staged.mkdir()
+        with (staged / filename).open("x", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, columns, delimiter="\t", lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
+        with (staged / "summary.json").open("x", encoding="utf-8", newline="") as f:
+            json.dump(summary, f, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False)
+            f.write("\n")
+        if directory.exists() or directory.is_symlink():
+            raise FileExistsError(f"Report directory already exists: {directory}")
+        staged.rename(directory)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("config", type=Path, help="JSON configuration, optionally gzip-compressed")
@@ -294,15 +315,7 @@ def main():
     try:
         summary, rows = audit(a.config)
         if a.out:
-            a.out.mkdir(exist_ok=False, parents=True)
-            with (a.out / "comparison.tsv").open("x", encoding="utf-8", newline="") as f:
-                w = csv.DictWriter(f, list(rows[0]), delimiter="\t", lineterminator="\n")
-                w.writeheader()
-                w.writerows(rows)
-            (a.out / "summary.json").write_text(
-                json.dumps(summary, indent=2, ensure_ascii=False) + "\n",
-                encoding="utf-8",
-            )
+            write_report(a.out, summary, "comparison.tsv", list(rows[0]), rows)
         print(json.dumps(summary, ensure_ascii=False))
         return 2 if summary["differences"] else 0
     except (
