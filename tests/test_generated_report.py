@@ -2,6 +2,7 @@
 
 import csv
 import json
+import re
 import tempfile
 import unittest
 from collections import Counter
@@ -9,6 +10,7 @@ from pathlib import Path
 
 from designchord.checks.composition import generated_report
 from designchord.demo import demo
+from designchord.results import collect
 from designchord.structure import chains
 
 
@@ -81,6 +83,20 @@ class GeneratedReportTests(unittest.TestCase):
         self.assertEqual(data["pooled"]["fractions"]["C"], 0.5)
         self.assertEqual(data["pooled"]["fractions"]["Y"], 0)
         self.assertEqual(set(data["methods"]), {"a", "b"})
+
+    def test_only_one_heatmap_is_written_and_linked_on_each_collection(self):
+        demo(self.root)
+        run = self.root / "run"
+        report = run / "report"
+        for step in ("initial", "repeat"):
+            with self.subTest(step=step):
+                if step == "repeat":
+                    collect(run)
+                pages = [p.name for p in (report / "composition").glob("*.html")]
+                self.assertEqual(pages, ["index.html"])
+                view = (report / "index.html").read_text(encoding="utf-8")
+                links = re.findall(r'href="composition/([^"]+\.html)"', view)
+                self.assertEqual(links, pages)
 
     def test_old_and_import_only_runs_do_not_imply_generation(self):
         self.assertEqual(self.summarize(0)["status"], "unavailable")
