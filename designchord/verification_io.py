@@ -2,12 +2,12 @@
 
 import csv
 import hashlib
-import io
 import json
 import re
 from pathlib import Path, PurePosixPath
 from zipfile import BadZipFile, ZipFile
 
+from .checks.table import open_text
 from .io import check, digest
 
 
@@ -187,23 +187,34 @@ class Bundle:
                 self.ev.issue("unlisted_input", manifest, "membership", "listed input", name)
 
     def table(self, spec):
+        # Resolve archive membership and paths before handling table format errors.
+        data = self.required(spec["file"])
+        try:
+            return self._read_table(spec, data)
+        except (csv.Error, ValueError, TypeError) as exc:
+            self.ev.issue(
+                "table_format", spec["file"], "schema", "declared columns and valid rows", str(exc)
+            )
+            return [], 0
+
+    @staticmethod
+    def _read_table(spec, data):
         name = spec["file"]
         fmt = spec.get("format", "tsv")
         common = spec.get("constants", {})
         aliases = spec.get("columns", {})
         required = set(aliases.values()) | set(spec.get("required", []))
         required.update(set(spec.get("where", {})) - aliases.keys() - common.keys())
-        data = self.required(name).decode("utf-8-sig")
         table = []
-        try:
+        with open_text(name, raw=data) as stream:
             if fmt == "json":
-                obj = parse_json(data)
+                obj = parse_json(stream.read())
                 objects = obj if isinstance(obj, list) else [obj]
                 rows = enumerate(objects, 1)
             else:
                 check(fmt in {"tsv", "csv"}, f"Unsupported format {fmt}")
                 reader = csv.DictReader(
-                    io.StringIO(data, newline=""),
+                    stream,
                     fieldnames=spec.get("header"),
                     delimiter="\t" if fmt == "tsv" else ",",
                     strict=True,
@@ -255,11 +266,6 @@ class Bundle:
                     record.update(_file=name, _row=line)
                     table.append(record)
             return table, count
-        except (csv.Error, ValueError, TypeError) as exc:
-            self.ev.issue(
-                "table_format", name, "schema", "declared columns and valid rows", str(exc)
-            )
-            return [], 0
 
 
 READ_ERRORS = (

@@ -6,7 +6,7 @@ import json
 import statistics
 from pathlib import Path
 
-from designchord.checks.table import finite, require
+from designchord.checks.table import finite, open_text, require
 
 COLUMNS = (
     "run",
@@ -23,8 +23,8 @@ COLUMNS = (
 
 
 def compare(path):
-    with Path(path).open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.DictReader(stream, delimiter="\t")
+    with open_text(path) as stream:
+        reader = csv.DictReader(stream, delimiter="\t", strict=True)
         cols = reader.fieldnames or []
         require(
             len(cols) == len(set(cols)) and set(COLUMNS) <= set(cols),
@@ -81,7 +81,7 @@ def compare(path):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("table", type=Path)
+    parser.add_argument("table", type=Path, help="TSV file, optionally gzip-compressed")
     opts = parser.parse_args()
     try:
         output = compare(opts.table)

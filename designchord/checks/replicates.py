@@ -10,15 +10,15 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-from designchord.checks.table import finite, require
+from designchord.checks.table import finite, open_text, require
 
 
 def sensitivity(path, group, cluster, point, value):
     fields = (group, cluster, point, value)
     require(len(set(fields)) == 4, "four distinct columns required")
     data = defaultdict(lambda: defaultdict(dict))
-    with Path(path).open(encoding="utf-8-sig", newline="") as f:
-        reader = csv.DictReader(f, delimiter="\t")
+    with open_text(path) as f:
+        reader = csv.DictReader(f, delimiter="\t", strict=True)
         require(set(fields).issubset(reader.fieldnames or []), "missing columns")
         require(len(set(reader.fieldnames)) == len(reader.fieldnames), "duplicate columns")
         for i, row in enumerate(reader, 2):
@@ -74,7 +74,7 @@ def sensitivity(path, group, cluster, point, value):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("table", type=Path)
+    p.add_argument("table", type=Path, help="TSV file, optionally gzip-compressed")
     for field in ("group", "cluster", "point", "value"):
         p.add_argument("--" + field, required=True)
     opts = p.parse_args()

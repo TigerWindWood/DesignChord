@@ -2,13 +2,16 @@
 
 import argparse
 import csv
+import gzip
 import hashlib
 import io
 import json
 import math
 import statistics
 import sys
+import zlib
 from collections import Counter, defaultdict
+from contextlib import contextmanager
 from pathlib import Path
 
 OPERATIONS = {"mean": statistics.fmean, "median": statistics.median, "sum": math.fsum}
@@ -28,6 +31,22 @@ def finite(text, key):
     return x
 
 
+@contextmanager
+def open_text(path, *, raw=None):
+    """Read plain or gzip text, optionally from the exact bytes used for a checksum."""
+    path = Path(path)
+    source = path.open("rb") if raw is None else io.BytesIO(raw)
+    with source:
+        payload = source
+        if path.suffix.lower() == ".gz":
+            payload = gzip.GzipFile(fileobj=source, mode="rb")
+        try:
+            with io.TextIOWrapper(payload, encoding="utf-8-sig", newline="") as stream:
+                yield stream
+        except (gzip.BadGzipFile, EOFError, zlib.error) as exc:
+            raise ValueError(f"{path.name}: invalid or truncated gzip file") from exc
+
+
 def load(folder, config, name, columns, hashes):
     p = folder / config[name]
     raw = p.read_bytes()
@@ -35,17 +54,18 @@ def load(folder, config, name, columns, hashes):
     expected = config.get("sha256", {}).get(name)
     if expected is not None:
         require(hashes[name] == expected, f"{p.name}: file hash differs from frozen copy")
-    table = csv.DictReader(io.StringIO(raw.decode("utf-8-sig")), delimiter="\t")
-    head = table.fieldnames or []
-    require(len(set(head)) == len(head), f"{p.name}: duplicate header")
-    missing = set(columns) - set(head)
-    require(not missing, f"{p.name}: missing columns {sorted(missing)}")
-    for i, record in enumerate(table, 2):
-        require(
-            None not in record and None not in record.values(),
-            f"{p.name}:{i}: ragged row",
-        )
-        yield f"{p.name}:{i}", {k: v.strip() for k, v in record.items()}
+    with open_text(p, raw=raw) as stream:
+        table = csv.DictReader(stream, delimiter="\t", strict=True)
+        head = table.fieldnames or []
+        require(len(set(head)) == len(head), f"{p.name}: duplicate header")
+        missing = set(columns) - set(head)
+        require(not missing, f"{p.name}: missing columns {sorted(missing)}")
+        for i, record in enumerate(table, 2):
+            require(
+                None not in record and None not in record.values(),
+                f"{p.name}:{i}: ragged row",
+            )
+            yield f"{p.name}:{i}", {k: v.strip() for k, v in record.items()}
 
 
 def key_of(r, fields, where):
@@ -69,7 +89,8 @@ def collapse(entries, identity, levels, stats):
 def audit(filename):
     filename = Path(filename)
     config_bytes = filename.read_bytes()
-    cfg = json.loads(config_bytes.decode("utf-8-sig"))
+    with open_text(filename, raw=config_bytes) as stream:
+        cfg = json.load(stream)
     require(cfg["version"] == 1, "unsupported config version")
     group, ident = cfg["group"], cfg["identity"]
     measures = cfg["metrics"]
@@ -246,7 +267,7 @@ def audit(filename):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("config", type=Path)
+    p.add_argument("config", type=Path, help="JSON configuration, optionally gzip-compressed")
     p.add_argument(
         "--out",
         type=Path,

@@ -12,6 +12,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from . import __version__
+from .checks.table import open_text
 from .io import check, digest, fingerprint, lock, read_json, save, slug, writing
 from .verification import Verification, indexed, key_of
 from .verification_io import READ_ERRORS, Bundle, Evidence, parse_json, sha
@@ -22,6 +23,7 @@ def software():
     names = (
         "__main__.py",
         "__init__.py",
+        "checks/table.py",
         "io.py",
         "verification.py",
         "verification_io.py",
@@ -315,7 +317,8 @@ def _matches_report(folder, products):
 
 def deliver(config, source, out, *, strict=False):
     raw_config = Path(config).read_bytes()
-    cfg = parse_json(raw_config.decode("utf-8-sig"))
+    with open_text(config, raw=raw_config) as stream:
+        cfg = parse_json(stream.read())
     check(
         isinstance(cfg, dict)
         and type(cfg.get("schema_version")) is int
