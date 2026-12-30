@@ -166,6 +166,15 @@ Sample records remain available in `report/samples.tsv` when a job is incomplete
 
 Run directories may contain unpublished sequences, absolute paths and configuration details. Review these records before sharing them.
 
+## Final evaluation of four-mode archives
+
+For a completed benchmark with fixed backbone, sequence constraints, side-chain
+constraints and partial backbone, see [step 005](../designchord/benchmark_final_evaluation/README.md).
+It uses the benchmark's original task manifests, component tables and archived
+AF3 predictions. The `Score` and `Rank` fields compare candidates within one
+mode, sample and condition. The `best_score` above is AF3's ranking score for
+a structure sample within a single prediction input.
+
 ## Biophysical evidence
 
 Backbone recovery quantifies structural agreement. Experimental characterization addresses additional properties that a structural comparison alone cannot establish. For example, a [retrospective analysis of 614 computationally generated proteins](https://pmc.ncbi.nlm.nih.gov/articles/PMC12817478/) identified insolubility and aggregation as major sources of experimental failure. Some soluble monomers also lacked the intended secondary structure.

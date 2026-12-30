@@ -28,6 +28,25 @@ archive command below can summarize explicitly supplied historical outputs.
 
 ## Evaluating previously recorded results
 
+The [four-mode benchmark](designchord/benchmark_final_evaluation/README.md) has
+a separate final scoring step for completed single-chain archives with 18 common
+core sites. It checks the original scores, reads saved AF3 structures and
+reports ranks within each sample and condition. The workbook includes model
+means calculated from all candidates, including repeated sequences.
+
+Install the [evaluation extra](docs/install.md#optional-final-evaluation) first.
+From the benchmark project root, run the following commands on a CPU node.
+This step requires the four `Log/<mode>/` archives. A standard `collect`
+report alone lacks the scoring components.
+
+```bash
+designchord final score --check
+designchord final score --workers 4
+designchord final verify --dir final_evaluation
+```
+
+### Composition and other archive reports
+
 The offline composition report summarizes all 20 standard amino acids and
 lengths by source and across the archive. Supply an existing run directory
 containing `origins.tsv` and `support.tsv`, or a TSV or CSV with `method` and

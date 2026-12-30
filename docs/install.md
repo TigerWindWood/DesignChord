@@ -21,6 +21,21 @@ designchord demo -o runs/demo
 
 With an existing Python installation, a virtual environment is also sufficient. Create it with `python3 -m venv .venv`, activate it with `source .venv/bin/activate` and install the package with `python -m pip install .`.
 
+## Optional final evaluation
+
+The [four-mode benchmark evaluation](../designchord/benchmark_final_evaluation/README.md)
+uses pandas and openpyxl for spreadsheet export. Install the extra from the
+repository root in the CPU environment that will read the benchmark archive.
+
+```bash
+python -m pip install '.[evaluation]'
+designchord final --help
+```
+
+For an offline installation, include `pandas` and `openpyxl` in the environment
+or build the wheelhouse with `'.[evaluation]'` and install `'designchord[evaluation]'`.
+Only scheduled submission needs the site-specific `dsub` command.
+
 ## Offline installation from a Conda cache
 
 If the package index is unavailable, `scripts/conda_cache.py` can reconstruct a subset of a trusted Conda environment from cached archives. The source and destination must share an operating system and CPU architecture and have compatible system libraries.
