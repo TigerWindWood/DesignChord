@@ -33,6 +33,13 @@ def finite(text, key):
     return x
 
 
+def mean_sd(values):
+    """Leave the mean blank for no observations and the sample SD blank for fewer than two."""
+    if not values:
+        return None, None
+    return statistics.mean(values), statistics.stdev(values) if len(values) > 1 else None
+
+
 def natural_path_key(value):
     """Compare digit groups numerically, breaking ties by the original spelling."""
     text = str(value)

@@ -12,6 +12,7 @@ from pathlib import Path
 
 from designchord.checks.table import (
     finite,
+    mean_sd,
     natural_path_key,
     open_text,
     quality_rows,
@@ -67,12 +68,15 @@ def sensitivity(path, group, cluster, point, value):
             }
         )
     ratios = [r["ratio"] for r in records if r["ratio"] is not None]
+    mean, sd = mean_sd(ratios)
     return {
         "value": value,
         "cluster": cluster,
         "groups": len(data),
         "undefined": len(data) - len(ratios),
         "above_one": sum(x > 1 for x in ratios),
+        "mean_ratio": mean,
+        "sd_ratio": sd,
         "median_ratio": statistics.median(ratios) if ratios else None,
         "min_ratio": min(ratios, default=None),
         "max_ratio": max(ratios, default=None),

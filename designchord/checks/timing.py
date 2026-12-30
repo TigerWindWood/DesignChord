@@ -8,6 +8,7 @@ from pathlib import Path
 
 from designchord.checks.table import (
     finite,
+    mean_sd,
     natural_fields,
     open_text,
     quality_rows,
@@ -37,8 +38,10 @@ def compare(path):
             len(cols) == len(set(cols)) and set(COLUMNS) <= set(cols),
             "invalid timing header",
         )
-        rows = list(reader)
-    require(rows, "empty timing table")
+        return _pair_summary(reader)
+
+
+def _pair_summary(rows):
     seen = set()
     pairs = {}
     totals = {k: 0 for k in ("fresh", "reused", "failed")}
@@ -60,6 +63,7 @@ def compare(path):
         item = pairs.setdefault((r["case"], r["pair"]), {})
         require(r["method"] not in item, f"line {i}: duplicate fresh measurement")
         item[r["method"]] = (r, sec)
+    require(seen, "empty timing table")
     details = []
     for case, rep in sorted(pairs, key=natural_fields):
         item = pairs[case, rep]
@@ -77,11 +81,14 @@ def compare(path):
                 d["ratio_A_over_B"] = finite(x / y, "duration ratio")
         details.append(d)
     ratios = [d["ratio_A_over_B"] for d in details if not d["issues"]]
+    mean, sd = mean_sd(ratios)
     return {
-        "rows": len(rows),
+        "rows": len(seen),
         "states": totals,
         "matched": len(ratios),
         "excluded_pairs": len(details) - len(ratios),
+        "mean_pair_ratio": mean,
+        "sd_pair_ratio": sd,
         "median_pair_ratio": statistics.median(ratios) if ratios else None,
         "pairs": details,
     }
