@@ -283,6 +283,23 @@ def audit(filename):
     }, checks
 
 
+def quality_rows(rows):
+    """Format diagnostic TSV cells while preserving full precision in the JSON report."""
+
+    def cell(value):
+        if value is None:
+            return ""
+        if isinstance(value, float):
+            require(math.isfinite(value), "non-finite result in diagnostic table")
+            return format(value, ".10g")
+        if isinstance(value, (list, tuple, dict)):
+            return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+        return value
+
+    for row in rows:
+        yield {key: cell(value) for key, value in row.items()}
+
+
 def write_report(directory, summary, filename, columns, rows):
     """Publish both files together without reusing an existing report directory."""
     directory = Path(directory)

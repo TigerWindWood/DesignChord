@@ -10,7 +10,14 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-from designchord.checks.table import finite, natural_path_key, open_text, require
+from designchord.checks.table import (
+    finite,
+    natural_path_key,
+    open_text,
+    quality_rows,
+    require,
+    write_report,
+)
 
 
 def sensitivity(path, group, cluster, point, value):
@@ -76,16 +83,20 @@ def sensitivity(path, group, cluster, point, value):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("table", type=Path, help="TSV file, optionally gzip-compressed")
+    p.add_argument("--out", type=Path, help="New directory for summary.json and replicates.tsv")
     for field in ("group", "cluster", "point", "value"):
         p.add_argument("--" + field, required=True)
     opts = p.parse_args()
     try:
-        print(
-            json.dumps(
-                sensitivity(opts.table, opts.group, opts.cluster, opts.point, opts.value),
-                indent=2,
-                allow_nan=False,
+        result = sensitivity(opts.table, opts.group, opts.cluster, opts.point, opts.value)
+        if opts.out:
+            write_report(
+                opts.out,
+                result,
+                "replicates.tsv",
+                ("group", "clusters", "n", "se_rows", "se_clusters", "ratio"),
+                quality_rows(result["details"]),
             )
-        )
+        print(json.dumps(result, indent=2, allow_nan=False))
     except (ValueError, OSError, csv.Error, OverflowError) as e:
         p.error(str(e))

@@ -6,7 +6,14 @@ import json
 import statistics
 from pathlib import Path
 
-from designchord.checks.table import finite, natural_fields, open_text, require
+from designchord.checks.table import (
+    finite,
+    natural_fields,
+    open_text,
+    quality_rows,
+    require,
+    write_report,
+)
 
 COLUMNS = (
     "run",
@@ -83,10 +90,19 @@ def compare(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("table", type=Path, help="TSV file, optionally gzip-compressed")
+    parser.add_argument("--out", type=Path, help="New directory for summary.json and pairs.tsv")
     opts = parser.parse_args()
     try:
         output = compare(opts.table)
-        print(json.dumps(output, ensure_ascii=False, indent=2))
+        if opts.out:
+            write_report(
+                opts.out,
+                output,
+                "pairs.tsv",
+                ("case", "pair", "ratio_A_over_B", "issues"),
+                quality_rows(output["pairs"]),
+            )
+        print(json.dumps(output, ensure_ascii=False, indent=2, allow_nan=False))
         raise SystemExit(0 if output["matched"] and not output["excluded_pairs"] else 2)
     except (ValueError, OSError, csv.Error) as e:
         print(str(e))
