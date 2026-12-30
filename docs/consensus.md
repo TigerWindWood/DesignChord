@@ -10,12 +10,12 @@ from raw observations, score sites or rank sequences.
 
 ## Run a report
 
-Each command writes a new directory. Open its `index.html` locally. The report
-defaults to English and supports Chinese with `--lang zh`. Both examples ship
-with the package and run without model installations or network access.
+Each command writes a new directory. Open its `index.html` locally. The
+synthetic and published examples ship with the package and run offline
+without model installations.
 
 ```bash
-python -m designchord consensus --synthetic --lang zh -o runs/consensus-synthetic
+python -m designchord consensus --synthetic -o runs/consensus-synthetic
 python -m designchord consensus --demo -o runs/consensus-published
 python -m designchord consensus --input summaries.tsv -o runs/consensus-archive
 ```

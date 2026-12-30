@@ -12,8 +12,8 @@ DesignChord can run external models on the same protein backbone or compare save
 
 ## Generated sequence composition
 
-When generated sequences have source labels, the main report links to
-English and Chinese heatmaps. Each labelled record counts once, including
+When generated sequences have source labels, the main report links to an
+amino acid frequency heatmap. Each labelled record counts once, including
 repeats and proposals outside the selected set. The denominator for each
 source is its total number of standard residues. The pooled column uses
 all standard residues across sources. Reference structures, imported
@@ -53,7 +53,7 @@ containing `origins.tsv` and `support.tsv`, or a TSV or CSV with `method` and
 `sequence` columns. The example uses the repository's synthetic table.
 
 ```bash
-python -m designchord composition --input examples/proposals.tsv --synthetic --lang zh -o runs/composition
+python -m designchord composition --input examples/proposals.tsv --synthetic -o runs/composition
 ```
 
 Open `index.html` in the output directory. Each labelled proposal counts once,
@@ -91,7 +91,7 @@ python -m designchord site-consensus --methods 4 --synthetic \
 The [consensus and uncertainty report](docs/consensus.md) compares repeatability
 within each model with agreement between models using archived κ means and
 standard deviations. Try a four-model synthetic example or a published
-question-answering example. Add `--lang zh` for Chinese.
+question-answering example.
 
 ```bash
 python -m designchord consensus --synthetic -o runs/consensus-synthetic
@@ -203,7 +203,7 @@ Paths below are relative to the run directory.
 | `plan.json` and `jobs.tsv` | Resolved prediction settings, seed identifiers and expected sample counts for each job |
 | `origins.tsv` and `support.tsv` | All proposals and the number of contributing methods per input, including inputs excluded before prediction |
 | `report/index.html` | Run summary, sample coverage, prediction confidence and links to available composition reports |
-| `report/composition/index.html` and `report/composition/zh.html` | English and Chinese heatmaps for labelled generated sequences |
+| `report/composition/index.html` | Amino acid frequency heatmap for labelled generated sequences |
 | `report/composition/composition.tsv`, `report/composition/lengths.tsv` and `report/composition/summary.json` | Counts, frequencies, length distributions and input digests |
 | `report/candidates.tsv` | Method labels, completion status and summary statistics for each prediction input |
 | `report/samples.tsv` | Individual predictions indexed by job, seed and sample, with any validation errors |
