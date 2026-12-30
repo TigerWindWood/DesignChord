@@ -7,119 +7,9 @@ It tracks which models proposed each sequence, groups identical prediction
 inputs and compares predicted structures with the reference backbone. You can
 also start from saved sequences or structure predictions.
 
+![ProteinMPNN and ESM-IF1 design sequences on a shared backbone. Matching prediction inputs retain both model labels. Predicted structures are compared with the reference.](docs/assets/workflow.svg)
+
 [Quick start](#installation-and-example-analysis) · [Workflow](docs/workflow.md) · [Example inputs](examples/) · [Final evaluation](designchord/benchmark_final_evaluation/README.md) · [Reproducibility](docs/verification.md)
-
-## Generated sequence composition
-
-When generated sequences have source labels, the main report links to an
-amino acid frequency heatmap. Each labelled record counts once, including
-repeats and proposals outside the selected set. The denominator for each
-source is its total number of standard residues. The pooled column uses
-all standard residues across sources. Reference structures, imported
-controls and repeated structure samples do not contribute.
-
-The full archive in the run directory records `kind` in `origins.tsv`.
-Only `generated` rows enter the automatic report. The built-in offline demo
-uses fixed proposals in their place and labels the report synthetic.
-With no labelled generated rows or no provenance in an older archive,
-`report/status.json` records that composition is unavailable. The separate
-archive command below can summarize explicitly supplied historical outputs.
-
-## Evaluating previously recorded results
-
-The [four-mode benchmark](designchord/benchmark_final_evaluation/README.md) has
-a separate final scoring step for completed single-chain archives with 18 common
-core sites. It checks the original scores, reads saved AF3 structures and
-reports ranks within each sample and condition. The workbook includes model
-means calculated from all candidates, including repeated sequences.
-
-Install the [evaluation extra](docs/install.md#optional-final-evaluation) first.
-From the benchmark project root, run the following commands on a CPU node.
-This step requires the four `Log/<mode>/` archives. A standard `collect`
-report alone lacks the scoring components.
-
-```bash
-designchord final score --check
-designchord final score --workers 4
-designchord final verify --dir final_evaluation
-```
-
-### Composition and other archive reports
-
-The offline composition report summarizes all 20 standard amino acids and
-lengths by source and across the archive. Supply an existing run directory
-containing `origins.tsv` and `support.tsv`, or a TSV or CSV with `method` and
-`sequence` columns. The example uses the repository's synthetic table.
-
-```bash
-python -m designchord composition --input examples/proposals.tsv --synthetic -o runs/composition
-```
-
-Open `index.html` in the output directory. Each labelled proposal counts once,
-including repeats and records outside the selected prediction set. Length sums
-all chains in a record. Frequencies pool standard residues, so longer records
-contribute more observations. Unknown residues (`X`) count toward length only.
-The output includes `composition.tsv`, `lengths.tsv` and `summary.json`.
-
-To summarize a reference structure, pass a single-model `.pdb`, `.cif`,
-`.mmcif` or `.cif.zst` file to `composition --input`. This read-only mode
-labels the report `REFERENCE`. It counts observed amino acids across named
-chains and records each chain's length in `lengths.tsv`. The reader requires
-a Cα atom for each recognized amino acid. Missing residues listed only in
-SEQRES are excluded. Codes outside the standard 20 count toward length only.
-Reference reports contain no proposal counts or comparisons between methods.
-
-The [retrospective assessment](docs/assessment.md) compares masked forecasts with matched observations across five endpoints. The first example uses synthetic values. The second recalculates published accuracy values for soluble expression on a single test set. Both run offline from a source checkout with Python 3.10 or later.
-
-```bash
-python -m designchord assess --demo -o runs/assessment-demo
-python -m scripts.assess_controls -o runs/published-expression
-```
-
-The tables distinguish available observations, paired coverage and error. Missing comparisons remain undefined. These commands do not generate property predictions.
-
-The [site consensus report](docs/site-consensus.md) shows how many archived sites have
-full agreement, definite disagreement or uncertain status. It reads anonymous counts
-grouped by method coverage and produces a self-contained HTML chart, JSON and TSV.
-
-```bash
-python -m designchord site-consensus --methods 4 --synthetic \
-  --input examples/verification/site_consensus/mixed.tsv -o runs/site-report
-```
-
-The [consensus and uncertainty report](docs/consensus.md) compares repeatability
-within each model with agreement between models using archived κ means and
-standard deviations. Try a four-model synthetic example or a published
-question-answering example.
-
-```bash
-python -m designchord consensus --synthetic -o runs/consensus-synthetic
-python -m designchord consensus --demo -o runs/consensus-published
-```
-
-## Comparing model outputs
-
-```mermaid
-flowchart TD
-  B[Reference backbones] --> D[Sequence outputs from each model]
-  D --> S[Sequence provenance and overlap]
-  I[Imported sequence proposals] --> S
-  S --> F[Distinct prediction inputs]
-  F --> A[Structure prediction]
-  A --> C[Structural assessment]
-  X[Previously predicted structures] --> C
-  B --> R[Backbone recovery]
-  C --> R
-  C --> P[Prediction confidence]
-```
-
-| Quantity | Definition | Interpretation |
-| --- | --- | --- |
-| Sequence overlap | Number of distinct source labels for the same prediction input | Recurrence across sources, independent of repeat counts |
-| Backbone recovery | Root-mean-square deviation (RMSD) of corresponding Cα atoms after rigid-body superposition, in ångströms (Å) | Structural deviation from the reference backbone |
-| Prediction confidence | pTM, ipTM for multichain inputs and mean Cα pLDDT | Confidence in the predicted structure or interface |
-
-For each input, DesignChord summarizes confidence and RMSD by taking the median across samples within each seed, then the median across seeds. These measures characterize predicted structures. Establishing folding, stability, binding or biological activity requires experimental evidence.
 
 ## Installation and example analysis
 
@@ -193,6 +83,32 @@ nextflow run main.nf --settings tests/offline.json --out runs/smoke
 nextflow run main.nf --out runs/smoke
 ```
 
+## Comparing model outputs
+
+| Quantity | Definition | Interpretation |
+| --- | --- | --- |
+| Sequence overlap | Number of distinct source labels for the same prediction input | Recurrence across sources, independent of repeat counts |
+| Backbone recovery | Root-mean-square deviation (RMSD) of corresponding Cα atoms after rigid-body superposition, in ångströms (Å) | Structural deviation from the reference backbone |
+| Prediction confidence | pTM, ipTM for multichain inputs and mean Cα pLDDT | Confidence in the predicted structure or interface |
+
+For each input, DesignChord summarizes confidence and RMSD by taking the median across samples within each seed, then the median across seeds. These measures characterize predicted structures. Establishing folding, stability, binding or biological activity requires experimental evidence.
+
+## Generated sequence composition
+
+When generated sequences have source labels, the main report links to an
+amino acid frequency heatmap. Each labelled record counts once, including
+repeats and proposals outside the selected set. The denominator for each
+source is its total number of standard residues. The pooled column uses
+all standard residues across sources. Reference structures, imported
+controls and repeated structure samples do not contribute.
+
+The full archive in the run directory records `kind` in `origins.tsv`.
+Only `generated` rows enter the automatic report. The built-in offline demo
+uses fixed proposals in their place and labels the report synthetic.
+With no labelled generated rows or no provenance in an older archive,
+`report/status.json` records that composition is unavailable. The separate
+archive command below can summarize explicitly supplied historical outputs.
+
 ## Results and interpretation
 
 Paths below are relative to the run directory.
@@ -229,6 +145,78 @@ To inspect archived observations independently of the structures, supply a regis
 
 ```bash
 designchord evidence --input demo-run/run --biophysics examples/biophysics.tsv -o demo-evidence
+```
+
+## Evaluating previously recorded results
+
+The [four-mode benchmark](designchord/benchmark_final_evaluation/README.md) has
+a separate final scoring step for completed single-chain archives with 18 common
+core sites. It checks the original scores, reads saved AF3 structures and
+reports ranks within each sample and condition. The workbook includes model
+means calculated from all candidates, including repeated sequences.
+
+Install the [evaluation extra](docs/install.md#optional-final-evaluation) first.
+From the benchmark project root, run the following commands on a CPU node.
+This step requires the four `Log/<mode>/` archives. A standard `collect`
+report alone lacks the scoring components.
+
+```bash
+designchord final score --check
+designchord final score --workers 4
+designchord final verify --dir final_evaluation
+```
+
+### Composition and other archive reports
+
+The offline composition report summarizes all 20 standard amino acids and
+lengths by source and across the archive. Supply an existing run directory
+containing `origins.tsv` and `support.tsv`, or a TSV or CSV with `method` and
+`sequence` columns. The example uses the repository's synthetic table.
+
+```bash
+python -m designchord composition --input examples/proposals.tsv --synthetic -o runs/composition
+```
+
+Open `index.html` in the output directory. Each labelled proposal counts once,
+including repeats and records outside the selected prediction set. Length sums
+all chains in a record. Frequencies pool standard residues, so longer records
+contribute more observations. Unknown residues (`X`) count toward length only.
+The output includes `composition.tsv`, `lengths.tsv` and `summary.json`.
+
+To summarize a reference structure, pass a single-model `.pdb`, `.cif`,
+`.mmcif` or `.cif.zst` file to `composition --input`. This read-only mode
+labels the report `REFERENCE`. It counts observed amino acids across named
+chains and records each chain's length in `lengths.tsv`. The reader requires
+a Cα atom for each recognized amino acid. Missing residues listed only in
+SEQRES are excluded. Codes outside the standard 20 count toward length only.
+Reference reports contain no proposal counts or comparisons between methods.
+
+The [retrospective assessment](docs/assessment.md) compares masked forecasts with matched observations across five endpoints. The first example uses synthetic values. The second recalculates published accuracy values for soluble expression on a single test set. Both run offline from a source checkout with Python 3.10 or later.
+
+```bash
+python -m designchord assess --demo -o runs/assessment-demo
+python -m scripts.assess_controls -o runs/published-expression
+```
+
+The tables distinguish available observations, paired coverage and error. Missing comparisons remain undefined. These commands do not generate property predictions.
+
+The [site consensus report](docs/site-consensus.md) shows how many archived sites have
+full agreement, definite disagreement or uncertain status. It reads anonymous counts
+grouped by method coverage and produces a self-contained HTML chart, JSON and TSV.
+
+```bash
+python -m designchord site-consensus --methods 4 --synthetic \
+  --input examples/verification/site_consensus/mixed.tsv -o runs/site-report
+```
+
+The [consensus and uncertainty report](docs/consensus.md) compares repeatability
+within each model with agreement between models using archived κ means and
+standard deviations. Try a four-model synthetic example or a published
+question-answering example.
+
+```bash
+python -m designchord consensus --synthetic -o runs/consensus-synthetic
+python -m designchord consensus --demo -o runs/consensus-published
 ```
 
 ## Reproducibility and software verification

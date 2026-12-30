@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1440" height="392" viewBox="0 0 1440 392" role="img" aria-labelledby="title desc">
+  <title id="title">DesignChord multi-model protein design workflow</title>
+  <desc id="desc">ProteinMPNN and ESM-IF1 propose sequences for a shared backbone.
+    Identical prediction inputs are grouped with both source labels retained.
+    Saved sequences can enter at this step. AlphaFold 3 or saved predictions supply
+    structures for comparison to the reference. The report separates backbone
+    recovery and prediction confidence. The colored sequence strips are schematic.</desc>
+  <defs>
+    <style>
+      text { font-family: "Inter", "Segoe UI", Arial, sans-serif; text-anchor: middle }
+      .stage { font-size: 27px; font-weight: 700; letter-spacing: -.7px; fill: #132f45 }
+      .caption { font-size: 22px; fill: #395367 }
+      .model { font-weight: 650; font-size: 23px }
+      .arrow { fill: none; stroke: #627e8c; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+      .branch { fill: none; stroke-width: 3; stroke-linecap: round }
+    </style>
+    <linearGradient id="sea" x1="0" x2="1" y1="0" y2="0">
+      <stop stop-color="#07615f"/><stop offset=".25" stop-color="#11a09b"/>
+      <stop offset=".55" stop-color="#67d5c3"/><stop offset=".8" stop-color="#22b7a7"/>
+      <stop offset="1" stop-color="#07847e"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" x2="1" y1="0" y2="0">
+      <stop stop-color="#274486"/><stop offset=".25" stop-color="#437bcd"/>
+      <stop offset=".55" stop-color="#8ccaf5"/><stop offset=".8" stop-color="#5597df"/>
+      <stop offset="1" stop-color="#365ba8"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#f1f9f8"/><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#eff4fb"/>
+    </linearGradient>
+    <path id="tip" d="M-9 -8 L0 0 -9 8"/>
+    <!-- Reusable ribbon segments. Front and back faces alternate at each turn. -->
+    <path id="back" fill="currentColor" d="M0 1C0 -10 44 7 44 14V27C44 19 0 6 0 14Z"/>
+    <path id="front" d="M44 14C44 23 0 17 0 30V43C0 30 44 36 44 27Z"/>
+    <g id="helix">
+      <use xlink:href="#back"/><use xlink:href="#back" y="30"/>
+      <use xlink:href="#back" y="60"/><use xlink:href="#back" y="90"/>
+      <use xlink:href="#front"/><use xlink:href="#front" y="30"/>
+      <use xlink:href="#front" y="60"/><use xlink:href="#front" y="90"/>
+    </g>
+    <g id="fold" stroke-linejoin="round">
+      <g fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round">
+        <path d="M29 69C22 35 63 42 70 26S109 2 122 30Q125 35 121 44"/>
+        <path d="M91 148C85 190 117 200 129 173S168 157 177 134"/>
+        <path d="M124 148C146 185 184 176 195 146S174 93 191 70Q207 48 181 37"/>
+        <path d="M71 139C48 174 49 189 20 174Q-7 159 9 132"/>
+        <path d="M89 54C102 23 59 12 49 32"/>
+      </g>
+      <use xlink:href="#helix" transform="translate(161 37) rotate(22) scale(.93 .96)"/>
+      <use xlink:href="#helix" transform="translate(16 70) rotate(-13) scale(.82 .72)"/>
+      <path d="M70 150C74 114 63 93 72 62L62 63 88 29 101 68 91 66C84 91 96 122 90 145Z"/>
+      <path d="M70 150C74 114 63 93 72 62L77 62C68 93 80 111 75 149Z" fill="currentColor" opacity=".48"/>
+      <path d="M109 43C100 78 113 99 105 126L94 124 109 163 134 131 124 129C135 95 120 73 131 47Z"/>
+      <path d="M109 43C100 78 113 99 105 126L110 127C119 99 105 82 115 44Z" fill="currentColor" opacity=".48"/>
+      <path fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"
+            d="M29 57C16 39 7 73 4 93S31 121 54 105Q68 94 87 110M94 48C118 14 167 11 176 40"/>
+      <use xlink:href="#helix" transform="translate(68 174) rotate(-116) scale(.88 1.04)"/>
+      <path fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"
+            d="M67 174Q92 189 94 171M180 121Q204 105 196 85"/>
+    </g>
+    <!-- Matching strips encode the same sequence in a common prediction context. -->
+    <g id="seq1">
+      <rect width="20" height="20" rx="4"/><rect x="24" width="20" height="20" rx="4" opacity=".42"/>
+      <rect x="48" width="20" height="20" rx="4" opacity=".7"/><rect x="72" width="20" height="20" rx="4"/>
+      <rect x="96" width="20" height="20" rx="4" opacity=".3"/><rect x="120" width="20" height="20" rx="4" opacity=".72"/>
+      <rect x="144" width="20" height="20" rx="4"/><rect x="168" width="20" height="20" rx="4" opacity=".46"/>
+    </g>
+    <g id="shared" fill="#d47a30">
+      <rect width="20" height="20" rx="4" opacity=".44"/><rect x="24" width="20" height="20" rx="4"/>
+      <rect x="48" width="20" height="20" rx="4" opacity=".66"/><rect x="72" width="20" height="20" rx="4" opacity=".38"/>
+      <rect x="96" width="20" height="20" rx="4"/><rect x="120" width="20" height="20" rx="4" opacity=".78"/>
+      <rect x="144" width="20" height="20" rx="4" opacity=".36"/><rect x="168" width="20" height="20" rx="4"/>
+    </g>
+    <g id="seq2">
+      <rect width="20" height="20" rx="4" opacity=".65"/><rect x="24" width="20" height="20" rx="4" opacity=".35"/>
+      <rect x="48" width="20" height="20" rx="4"/><rect x="72" width="20" height="20" rx="4" opacity=".6"/>
+      <rect x="96" width="20" height="20" rx="4" opacity=".86"/><rect x="120" width="20" height="20" rx="4"/>
+      <rect x="144" width="20" height="20" rx="4" opacity=".42"/><rect x="168" width="20" height="20" rx="4" opacity=".76"/>
+    </g>
+  </defs>
+  <rect x="1" y="1" width="1438" height="390" rx="24" fill="url(#paper)" stroke="#dce6ed" stroke-width="2"/>
+  <g class="stage">
+    <text x="125" y="51">Backbone</text>
+    <text x="412" y="51">Sequence design</text>
+    <text x="715" y="51">Distinct inputs</text>
+    <text x="1018" y="51">Structure prediction</text>
+    <text x="1307" y="51">Evaluation</text>
+  </g>
+
+  <!-- A single backbone feeds two different design methods. -->
+  <use xlink:href="#fold" transform="translate(28 101) rotate(-10 100 95) scale(.95)" color="#0f6667" fill="url(#sea)"/>
+  <g class="arrow">
+    <path d="M235 195H255Q270 195 270 180V154Q270 139 285 139H301"/>
+    <path d="M255 195Q270 195 270 210V236Q270 251 285 251H301"/>
+    <use xlink:href="#tip" x="301" y="139"/><use xlink:href="#tip" x="301" y="251"/>
+  </g>
+  <g class="model">
+    <text x="412" y="97" fill="#08796f">ProteinMPNN</text>
+    <text x="412" y="209" fill="#435aa1">ESM-IF1</text>
+  </g>
+  <use xlink:href="#seq1" x="318" y="112" fill="#078f82"/>
+  <use xlink:href="#shared" x="318" y="146"/>
+  <use xlink:href="#shared" x="318" y="224"/>
+  <use xlink:href="#seq2" x="318" y="258" fill="#526dc1"/>
+
+  <!-- Two matching proposals converge. The other two inputs stay separate. -->
+  <g class="branch">
+    <path stroke="#159c8e" d="M518 122C559 122 563 129 602 129"/>
+    <path stroke="#d47a30" d="M518 156C556 156 550 195 582 195H602M518 234C556 234 550 195 582 195"/>
+    <path stroke="#5c76bf" d="M518 268C559 268 563 261 602 261"/>
+  </g>
+  <circle cx="602" cy="129" r="6" fill="#087f74"/>
+  <circle cx="602" cy="195" r="6" fill="#d47a30"/>
+  <circle cx="602" cy="261" r="6" fill="#526dc1"/>
+  <use xlink:href="#seq1" x="620" y="119" fill="#078f82"/>
+  <use xlink:href="#shared" x="620" y="185"/>
+  <use xlink:href="#seq2" x="620" y="251" fill="#526dc1"/>
+  <text x="715" y="171" font-size="19" font-weight="600" fill="#a45719">Both models</text>
+  <g class="arrow">
+    <path d="M822 129Q848 129 853 153L860 180Q863 195 878 195H895M822 195H880M822 261Q848 261 853 237L860 210Q863 195 878 195"/>
+    <use xlink:href="#tip" x="895" y="195"/>
+  </g>
+
+  <!-- The same fold is shown again to indicate structure comparison. -->
+  <use xlink:href="#fold" transform="translate(922 105) rotate(-6 100 95) scale(.95)" color="#108078" fill="url(#sea)" opacity=".30"/>
+  <use xlink:href="#fold" transform="translate(920 97) rotate(-12 100 95) scale(.95)" color="#2d528d" fill="url(#blue)"/>
+  <g class="arrow"><path d="M1134 195H1185"/><use xlink:href="#tip" x="1185" y="195"/></g>
+
+  <!-- Schematic report icon. -->
+  <g transform="translate(1224 98)">
+    <rect x="7" y="8" width="166" height="188" rx="13" fill="#dfe9f0"/>
+    <path d="M14 0H126L166 40V174Q166 188 152 188H14Q0 188 0 174V14Q0 0 14 0Z" stroke="#628197" stroke-width="3" fill="#fff"/>
+    <path d="M126 0V28Q126 40 138 40H166" fill="#e0ecf3" stroke="#628197" stroke-width="3"/>
+    <path stroke="#254d66" stroke-width="7" stroke-linecap="round" d="M22 27H89"/>
+    <path d="M22 106H143" stroke="#c7d9de" stroke-width="3"/>
+    <g fill="#169b8d">
+      <rect x="24" y="77" width="16" height="28" rx="3"/>
+      <rect x="45" y="54" width="16" height="51" rx="3"/>
+      <rect x="66" y="65" width="16" height="40" rx="3"/>
+    </g>
+    <g fill="#5c76bf">
+      <rect x="87" y="85" width="16" height="20" rx="3"/>
+      <rect x="108" y="62" width="16" height="43" rx="3"/>
+      <rect x="129" y="73" width="16" height="32" rx="3"/>
+    </g>
+    <g stroke-width="6" stroke-linecap="round" stroke="#adc1ce">
+      <path d="M24 127H66 M84 127H141 M24 145H66 M84 145H126 M24 163H66 M84 163H135"/>
+    </g>
+  </g>
+  <g class="caption">
+    <text x="125" y="328">Supplied or</text><text x="125" y="356">generated structure</text>
+    <text x="412" y="328">Model outputs or</text><text x="412" y="356">imported sequences</text>
+    <text x="715" y="328">Merge identical inputs</text><text x="715" y="356">and keep all sources</text>
+    <text x="1018" y="328">AlphaFold 3 or</text><text x="1018" y="356">saved predictions</text>
+    <text x="1307" y="328">Backbone RMSD</text><text x="1307" y="356">and confidence</text>
+  </g>
+</svg>

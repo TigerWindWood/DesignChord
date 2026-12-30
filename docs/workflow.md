@@ -4,6 +4,8 @@
 
 DesignChord tracks three kinds of records throughout a protein design run. A **proposal** records a sequence and its source. A **prediction input** specifies the molecular system and prediction context. A **sample** is a single predicted structure associated with one input, random seed and sample index. Several proposals can map to one input, and each input can yield several samples.
 
+![ProteinMPNN and ESM-IF1 design sequences on a shared backbone. Matching prediction inputs retain both model labels. Predicted structures are compared with the reference.](assets/workflow.svg)
+
 ## Input formats
 
 | Source | Required information | Treatment of records |
@@ -60,7 +62,7 @@ Sequence sampling and structure prediction have different units of replication. 
 | AlphaFold 3 | `af3.recycles` | 10 | Recycling iterations during prediction |
 | AlphaFold 3 | `af3.mode` | `msa_free` | Alignment and template handling for inputs prepared from sequences |
 
-The [model comparison example](../examples/generation.json) specifies two sequences per model per backbone. The [CPU integration test](../examples/generation_cpu.json) specifies one per model and sets the random seed to 7 for each sequence generation model. These seeds govern sequence generation and are independent of the seeds used for structure prediction. Other model-specific settings follow the external program and its version unless specified in its command.
+The [multi-model design example](../examples/generation.json) specifies two sequences per model per backbone. The [CPU integration test](../examples/generation_cpu.json) specifies one per model and sets the random seed to 7 for each sequence generation model. These seeds govern sequence generation and are independent of the seeds used for structure prediction. Other model-specific settings follow the external program and its version unless specified in its command.
 
 ### Sampling and reproducibility
 
@@ -84,7 +86,7 @@ Changes to a configuration file apply only to new plans. To reproduce an analysi
 
 ## External sequence generation models
 
-The [comparison configuration](../examples/generation.json) identifies the single-chain backbone and the external models under test. In the ProteinMPNN FASTA output, the first record represents the native sequence and is excluded from the model outputs used for comparison. The ESM-IF1 adapter reads the sampled records from its output file. DesignChord checks the number and length of sequences from each model and retains the original output and logs under `generation/`.
+The [design configuration](../examples/generation.json) pairs a single-chain backbone with the sequence design models to run. In the ProteinMPNN FASTA output, the first record represents the native sequence and is excluded from the model outputs used for comparison. The ESM-IF1 adapter reads the sampled records from its output file. DesignChord checks the number and length of sequences from each model and retains the original output and logs under `generation/`.
 
 For unconditioned backbone generation, the optional `generation.rfdiffusion` entry records the executable argument list (`command`), optional working directory (`cwd`), backbone length (`length`) and number of backbones (`count`). Both counts must be positive integers. The comparison requires at least one sequence generation model. A backbone generator contributes to structural provenance and is excluded from the sequence method count.
 
