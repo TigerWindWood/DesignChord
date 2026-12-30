@@ -12,7 +12,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from . import __version__
-from .checks.table import open_text
+from .checks.table import natural_fields, natural_path_key, open_text
 from .io import check, digest, fingerprint, lock, read_json, save, slug, writing
 from .verification import Verification, indexed, key_of
 from .verification_io import READ_ERRORS, Bundle, Evidence, parse_json, sha
@@ -291,7 +291,7 @@ def _write_report(folder, cfg, audit, engine, ev, outputs):
     render(folder, cfg, audit)
     products = {
         p.name: digest(p)
-        for p in sorted(folder.iterdir())
+        for p in sorted(folder.iterdir(), key=natural_path_key)
         if p.is_file() and p.name != "SHA256SUMS"
     }
     with writing(folder / "SHA256SUMS") as f:
@@ -472,7 +472,7 @@ def deliver(config, source, out, *, strict=False):
             inputs=ev.inventory,
             records=ev.records,
             issues=ev.issues,
-            comparison_summary=[summaries[k] for k in sorted(summaries)],
+            comparison_summary=[summaries[k] for k in sorted(summaries, key=natural_fields)],
         )
         # Sort keyed diagnostics before computing the ID so hash-randomization cannot change it.
         audit["issues"].sort(key=lambda i: json.dumps(i, sort_keys=True, ensure_ascii=False))

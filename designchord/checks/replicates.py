@@ -10,7 +10,7 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-from designchord.checks.table import finite, open_text, require
+from designchord.checks.table import finite, natural_path_key, open_text, require
 
 
 def sensitivity(path, group, cluster, point, value):
@@ -29,7 +29,8 @@ def sensitivity(path, group, cluster, point, value):
             data[key][unit][idx] = finite(v, f"row {i}")
     require(data, "empty table")
     records = []
-    for name, blocks in sorted(data.items()):
+    for name in sorted(data, key=natural_path_key):
+        blocks = data[name]
         sizes = {len(v) for v in blocks.values()}
         require(
             len(blocks) >= 2 and len(sizes) == 1 and min(sizes) >= 2,

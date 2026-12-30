@@ -6,7 +6,7 @@ import json
 import statistics
 from pathlib import Path
 
-from designchord.checks.table import finite, open_text, require
+from designchord.checks.table import finite, natural_fields, open_text, require
 
 COLUMNS = (
     "run",
@@ -54,7 +54,8 @@ def compare(path):
         require(r["method"] not in item, f"line {i}: duplicate fresh measurement")
         item[r["method"]] = (r, sec)
     details = []
-    for (case, rep), item in sorted(pairs.items()):
+    for case, rep in sorted(pairs, key=natural_fields):
+        item = pairs[case, rep]
         d = {"case": case, "pair": rep, "ratio_A_over_B": None}
         if len(item) != 2:
             d["issues"] = ["incomplete"]

@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import math
+import re
 import statistics
 import sys
 import zlib
@@ -29,6 +30,21 @@ def finite(text, key):
         raise ValueError(f"{key}: invalid number") from None
     require(math.isfinite(x), f"{key}: non-finite number")
     return x
+
+
+def natural_path_key(value):
+    """Compare digit groups numerically, breaking ties by the original spelling."""
+    text = str(value)
+    parts = re.split(r"([0-9]+)", text)
+    # Only odd positions contain digits. Compare without a limit on integer length.
+    for i in range(1, len(parts), 2):
+        digits = parts[i].lstrip("0")
+        parts[i] = (len(digits), digits)
+    return tuple(parts), text
+
+
+def natural_fields(fields):
+    return tuple(natural_path_key(field) for field in fields)
 
 
 @contextmanager
@@ -230,7 +246,8 @@ def audit(filename):
         f"absent or entirely missing endpoint: {sorted(set(declared) - set(records))[:4]}",
     )
     checks = []
-    for k, num in sorted(declared.items()):
+    for k in sorted(declared, key=lambda k: natural_fields((*k[0], k[1]))):
+        num = declared[k]
         g, field = k
         values = records[k]
         value = finite(collapse(values, ident, levels, stats), str(k))
