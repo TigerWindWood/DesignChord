@@ -43,6 +43,7 @@ def anchors(path: Path) -> set[str]:
 
 def main() -> int:
     pages = [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]
+    pages.extend(sorted((ROOT / "designchord").rglob("README.md")))
     pages.extend(sorted((ROOT / "examples").rglob("README.md")))
     checked = errors = 0
     for page in pages:
