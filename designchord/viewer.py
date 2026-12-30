@@ -36,7 +36,6 @@ def _composition(f, summary):
         f"</section><p>{lengths} Frequencies use standard residues only.</p>"
         '<nav aria-label="Sequence composition">'
         '<a href="composition/index.html">Amino acid frequency heatmap</a>'
-        '<a href="composition/zh.html" lang="zh">中文热图</a>'
         '<a href="composition/composition.tsv">composition.tsv</a>'
         '<a href="composition/lengths.tsv">lengths.tsv</a></nav>'
     )

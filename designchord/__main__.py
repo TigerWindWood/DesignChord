@@ -91,7 +91,6 @@ def parser():
         help="Run directory, proposal TSV/CSV or reference PDB/mmCIF",
     )
     composition.add_argument("--synthetic", action="store_true", help="Label demonstration data")
-    composition.add_argument("--lang", choices=("en", "zh"), default="en", help="Report language")
     composition.add_argument("-o", "--out", required=True, type=Path, help="New report directory")
     agreement = sub.add_parser(
         "consensus",
@@ -102,7 +101,6 @@ def parser():
     mode.add_argument("--demo", action="store_true", help="Published question-answering example")
     mode.add_argument("--synthetic", action="store_true", help="Four fictional configurations")
     mode.add_argument("--input", type=Path, help="TSV of archived kappa estimates")
-    agreement.add_argument("--lang", choices=("en", "zh"), default="en", help="Report language")
     agreement.add_argument("-o", "--out", required=True, type=Path, help="New report directory")
     consensus = sub.add_parser(
         "site-consensus",
@@ -212,7 +210,7 @@ def main(argv=None):
         if args.cmd == "composition":
             from .checks.composition import report
 
-            result = report(args.input, args.out, lang=args.lang, synthetic=args.synthetic)
+            result = report(args.input, args.out, synthetic=args.synthetic)
             if result["source"] == "REFERENCE":
                 print(
                     f"REFERENCE | chains: {len(result['chain_lengths'])} | "
@@ -237,7 +235,7 @@ def main(argv=None):
         if args.cmd == "consensus":
             from .checks.consensus import report
 
-            stats = report(args.input, args.out, lang=args.lang, synthetic=args.synthetic)
+            stats = report(args.input, args.out, synthetic=args.synthetic)
             print(
                 f"{stats['source']} | {stats['models']} models | "
                 f"{len(stats['contrasts'])}/{stats['possible_pairs']} pairs reported | "

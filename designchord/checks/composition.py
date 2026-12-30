@@ -142,9 +142,9 @@ def groups(stats):
     yield "pooled", "", stats["pooled"]
 
 
-def report(source, out, *, lang="en", synthetic=False):
+def report(source, out, *, synthetic=False):
     stats = analyze(source, synthetic)
-    return write_report(stats, out, lang=lang)
+    return write_report(stats, out)
 
 
 def generated_report(source, out, *, synthetic, demo, expected):
@@ -167,7 +167,7 @@ def generated_report(source, out, *, synthetic, demo, expected):
             summary.is_file() and read_json(summary).get("scope") == "generated",
             "A different report already occupies the composition directory",
         )
-    write_report(stats, out, lang="en", embedded=True)
+    write_report(stats, out, embedded=True)
     return dict(
         status="available",
         source=stats["source"],
@@ -178,13 +178,13 @@ def generated_report(source, out, *, synthetic, demo, expected):
     )
 
 
-def write_report(stats, out, *, lang, embedded=False):
+def write_report(stats, out, *, embedded=False):
     if stats["source"] == "REFERENCE":
         from .composition_reference import render_reference
 
-        html = render_reference(stats, lang)
+        html = render_reference(stats)
     else:
-        html = render(stats, lang)
+        html = render(stats)
     out.mkdir(parents=True, exist_ok=embedded)
     save(out / "summary.json", stats)
     table(
@@ -224,36 +224,23 @@ def write_report(stats, out, *, lang, embedded=False):
                 for n, num in s["lengths"].items()
             ),
         )
-    if embedded:
-        with writing(out / "zh.html") as f:
-            f.write(render(stats, "zh"))
     with writing(out / "index.html") as f:
         f.write(html)
     return stats
 
 
-def render(stats, lang):
-    def tr(en, zh):
-        return zh if lang == "zh" else en
-
-    items = [
-        (escape(name) if name else tr("Pooled", "合计"), row) for _, name, row in groups(stats)
-    ]
-    heading = tr("Amino acid composition", "氨基酸组成与候选长度")
+def render(stats):
+    items = [(escape(name) if name else "Pooled", row) for _, name, row in groups(stats)]
+    heading = "Amino acid composition"
     note = ""
     if stats.get("scope") == "generated":
-        heading = tr("Generated sequence composition", "生成序列的氨基酸频率")
-        note = tr(
-            "Generated records only. References and repeated structure samples are excluded. Other records excluded",
-            "只统计生成序列。参考结构和重复结构样本不参与计数。排除其他来源记录数",
+        heading = "Generated sequence composition"
+        note = (
+            "<p>Generated records only. References and repeated structure samples are excluded. "
+            f"Other records excluded · {stats['excluded_other']}</p>"
         )
-        note = f"<p>{note} · {stats['excluded_other']}</p>"
     pooled = stats["pooled"]
-    source = (
-        tr("Synthetic example", "模拟示例")
-        if stats["source"] == "SYNTHETIC"
-        else tr("Archive", "归档数据")
-    )
+    source = "Synthetic example" if stats["source"] == "SYNTHETIC" else "Archive"
 
     def cell(s, aa):
         v = s["fractions"][aa]
@@ -277,11 +264,11 @@ def render(stats, lang):
         )
         body += f'<tr><th scope="row">{name}</th><td>{s["proposals"]:,}</td><td>{span}</td><td>{s["standard"]:,}</td><td>{s["unknown"]:,}</td></tr>'
     verdict = (
-        tr("All proposals have the same length.", "全部候选等长。")
+        "All proposals have the same length."
         if pooled["equal_lengths"]
-        else tr("Lengths vary across proposals.", "候选长度不完全相同。")
+        else "Lengths vary across proposals."
     )
-    return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DesignChord · {heading}</title>
 <style>
@@ -295,15 +282,15 @@ small{{display:block;font-size:12px}}p,footer{{font-size:13px;color:#455e70;marg
 label{{cursor:pointer;font-size:14px}}input{{accent-color:#016b62}}#show:not(:checked)~.scroll small{{display:none}}
 @media(max-width:520px){{section{{padding:10px}}th,td{{font-size:12px;padding:6px}}}}
 @media print{{body{{background:white}}*{{print-color-adjust:exact}}td,th{{padding:1px}}}}
-</style></head><body><main><header>DESIGNCHORD　/　{source}</header><h1>{heading}</h1>{note}
+</style></head><body><main><header>DESIGNCHORD &nbsp; / &nbsp; {source}</header><h1>{heading}</h1>{note}
 <section><h2>{verdict}</h2><div class="scroll"><table><thead><tr>
-<th>{tr("Source", "来源")}</th><th>{tr("Proposals", "候选条数")}</th>
-<th>{tr("Length", "长度")}</th><th>{tr("Standard residues", "标准残基数")}</th><th>X</th>
+<th>Source</th><th>Proposals</th>
+<th>Length</th><th>Standard residues</th><th>X</th>
 </tr></thead><tbody>{body}</tbody></table></div>
-<p>{tr("All labelled proposals count, including repeats. Chain lengths are summed per proposal. Unlabelled records excluded", "每条有来源的记录计一次，保留重复。多链记录的长度为各链长度之和。已排除无标签记录")} · {stats["excluded_unlabelled"]}</p></section>
-<section><h2>{tr("Frequency by source", "各来源的整批氨基酸频率")}</h2>
-<p>{tr("Each column uses its total standard residue count. X counts toward length only. The shared color scale goes from zero to the highest frequency. A dash means no standard residues.", "各列分母为该列标准氨基酸总数。X 只计入长度。颜色按全表统一比例从浅到深，破折号表示没有标准氨基酸。")}</p>
-<input type="checkbox" id="show"><label for="show">{tr("Show counts", "显示计数")}</label>
-<div class="scroll"><table><thead><tr><th>{tr("Class", "类别")}</th>{names}</tr></thead>
+<p>All labelled proposals count, including repeats. Chain lengths are summed per proposal. Unlabelled records excluded · {stats["excluded_unlabelled"]}</p></section>
+<section><h2>Frequency by source</h2>
+<p>Each column uses its total standard residue count. X counts toward length only. The shared color scale goes from zero to the highest frequency. A dash means no standard residues.</p>
+<input type="checkbox" id="show"><label for="show">Show counts</label>
+<div class="scroll"><table><thead><tr><th>Class</th>{names}</tr></thead>
 <tbody>{heatmap}</tbody></table></div></section>
-<footer>{tr("Counts and length distributions", "计数和长度分布")} · composition.tsv · lengths.tsv · summary.json</footer></main></body></html>"""
+<footer>Counts and length distributions · composition.tsv · lengths.tsv · summary.json</footer></main></body></html>"""

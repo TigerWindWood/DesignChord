@@ -3,26 +3,26 @@
 from html import escape
 
 _NAMES = {
-    "A": ("丙氨酸", "Alanine"),
-    "C": ("半胱氨酸", "Cysteine"),
-    "D": ("天冬氨酸", "Aspartic acid"),
-    "E": ("谷氨酸", "Glutamic acid"),
-    "F": ("苯丙氨酸", "Phenylalanine"),
-    "G": ("甘氨酸", "Glycine"),
-    "H": ("组氨酸", "Histidine"),
-    "I": ("异亮氨酸", "Isoleucine"),
-    "K": ("赖氨酸", "Lysine"),
-    "L": ("亮氨酸", "Leucine"),
-    "M": ("甲硫氨酸", "Methionine"),
-    "N": ("天冬酰胺", "Asparagine"),
-    "P": ("脯氨酸", "Proline"),
-    "Q": ("谷氨酰胺", "Glutamine"),
-    "R": ("精氨酸", "Arginine"),
-    "S": ("丝氨酸", "Serine"),
-    "T": ("苏氨酸", "Threonine"),
-    "V": ("缬氨酸", "Valine"),
-    "W": ("色氨酸", "Tryptophan"),
-    "Y": ("酪氨酸", "Tyrosine"),
+    "A": "Alanine",
+    "C": "Cysteine",
+    "D": "Aspartic acid",
+    "E": "Glutamic acid",
+    "F": "Phenylalanine",
+    "G": "Glycine",
+    "H": "Histidine",
+    "I": "Isoleucine",
+    "K": "Lysine",
+    "L": "Leucine",
+    "M": "Methionine",
+    "N": "Asparagine",
+    "P": "Proline",
+    "Q": "Glutamine",
+    "R": "Arginine",
+    "S": "Serine",
+    "T": "Threonine",
+    "V": "Valine",
+    "W": "Tryptophan",
+    "Y": "Tyrosine",
 }
 
 _STYLE = """
@@ -67,11 +67,8 @@ code{font-size:12px}
 """
 
 
-def render_reference(stats, lang):
+def render_reference(stats):
     """Render existing summaries only. Both tables use the same visual scale."""
-
-    def tr(zh, en):
-        return zh if lang == "zh" else en
 
     def text(value):
         return "—" if value is None else escape(str(value))
@@ -80,7 +77,7 @@ def render_reference(stats, lang):
     fractions = pool["fractions"]
     peak = max((v for v in fractions.values() if v is not None), default=0)
     rows = []
-    for code, names in _NAMES.items():
+    for code, name in _NAMES.items():
         share = fractions.get(code)
         percent = "—" if share is None else f"{share:.2%}"
         if share and percent == "0.00%":
@@ -88,7 +85,7 @@ def render_reference(stats, lang):
         width = 100 * share / peak if peak and share else 0
         pattern = " na" if share is None else ""
         rows.append(
-            f'<tr><th scope="row"><b>{code}</b>{tr(*names)}</th>'
+            f'<tr><th scope="row"><b>{code}</b>{name}</th>'
             f"<td>{text(pool['counts'].get(code))}</td>"
             f'<td class="bar" aria-hidden="true"><span class="track{pattern}">'
             f'<i style="width:{width:.4f}%"></i></span></td><td>{percent}</td></tr>'
@@ -96,9 +93,9 @@ def render_reference(stats, lang):
 
     def table(group):
         return (
-            f'<table><thead><tr><th scope="col">{tr("氨基酸", "Amino acid")}</th>'
-            f'<th scope="col">{tr("计数", "Count")}</th>'
-            f'<th scope="col" colspan="2">{tr("占比", "Share")}</th></tr></thead>'
+            '<table><thead><tr><th scope="col">Amino acid</th>'
+            '<th scope="col">Count</th>'
+            '<th scope="col" colspan="2">Share</th></tr></thead>'
             f"<tbody>{''.join(group)}</tbody></table>"
         )
 
@@ -109,24 +106,21 @@ def render_reference(stats, lang):
         f"<p>{text(name)} · SHA-256 <code>{text(digest)}</code></p>"
         for name, digest in stats["input_sha256"].items()
     )
-    title = tr("参考结构的氨基酸组成", "Reference structure composition")
-    note = tr(
-        "条长按全表最高占比缩放。0 表示计数为零，— 表示数据不可用。",
-        "Bars scale to the largest share across both columns. 0 means zero observed. — means unavailable.",
-    )
+    title = "Reference structure composition"
     return f"""<!doctype html>
-<html lang="{text(lang)}"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} · {text(stats["name"])}</title><style>{_STYLE}</style></head>
 <body><main><header>
 <div class="brand">DESIGNCHORD &nbsp; / &nbsp; REFERENCE</div>
 <h1>{title}</h1>
-<p>{text(stats["name"])} · {tr("仅汇总参考结构，不含模型候选。", "Reference only. No model candidates.")}</p>
+<p>{text(stats["name"])} · Reference only. No model candidates.</p>
 <dl>
-<div><dt>{tr("标准残基", "Standard residues")}</dt><dd>{text(pool["standard"])}</dd></div>
-<div><dt>{tr("未知残基", "Unknown residues")}</dt><dd>{text(pool["unknown"])}</dd></div>
-<div><dt>{tr("链与长度", "Chain lengths")}</dt><dd>{chains or "—"}</dd></div>
+<div><dt>Standard residues</dt><dd>{text(pool["standard"])}</dd></div>
+<div><dt>Unknown residues</dt><dd>{text(pool["unknown"])}</dd></div>
+<div><dt>Chain lengths</dt><dd>{chains or "—"}</dd></div>
 </dl></header>
 <section><div class="tables">{table(rows[:10])}{table(rows[10:])}</div>
-<p>{note}</p></section><footer>{sources}</footer>
+<p>Bars scale to the largest share across both columns. 0 means zero observed. — means unavailable.</p>
+</section><footer>{sources}</footer>
 </main></body></html>"""

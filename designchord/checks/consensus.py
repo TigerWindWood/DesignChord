@@ -78,10 +78,9 @@ def analyze(records):
     )
 
 
-def report(source, out, *, lang="en", synthetic=False):
+def report(source, out, *, synthetic=False):
     from .consensus_view import render
 
-    check(lang in ("en", "zh"), "Expected language en or zh")
     check(not synthetic or source is None, "Select a single input")
     origin = "ARCHIVE"
     if source is None:
@@ -95,7 +94,7 @@ def report(source, out, *, lang="en", synthetic=False):
         study=STUDY if origin == "PUBLISHED" else None,
         input_sha256=hashlib.sha256(raw).hexdigest(),
     )
-    html = render(stats, lang)
+    html = render(stats)
     out.mkdir(parents=True, exist_ok=False)
     save(out / "summary.json", stats)
     table(out / "contrasts.tsv", "left right left_gap right_gap", stats["contrasts"])

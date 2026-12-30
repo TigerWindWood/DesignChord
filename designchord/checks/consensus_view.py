@@ -1,4 +1,4 @@
-"""Self-contained, bilingual HTML view of reported agreement estimates."""
+"""Self-contained HTML view of reported agreement estimates."""
 
 import math
 from html import escape
@@ -62,7 +62,7 @@ def signed(value):
     return ("+" if value > 0 else "") + number(value)
 
 
-def matrix(records, tr):
+def matrix(records):
     """Show small panels in input order without filling in unreported pairs."""
     ids = [r["left"] for r in records if r["kind"] == "within"]
     if not 3 <= len(ids) <= 20:
@@ -90,29 +90,19 @@ def matrix(records, tr):
         f'<tr><th scope="row">{escape(m)}</th>' + "".join(cell(m, n) for n in ids) + "</tr>"
         for m in ids
     )
-    title = tr("Agreement matrix · mean κ", "一致性矩阵 · κ 均值")
-    explanation = tr(
-        "The outlined diagonal shows repeated runs of each model. Off-diagonal cells compare models. A dash means no comparison was reported.",
-        "带框的对角格表示模型内一致性，其余格表示模型间一致性。破折号代表缺少比较记录。",
-    )
-    legend = tr(
-        "Green indicates agreement above chance, orange below chance. White marks zero.",
-        "绿色表示高于偶然一致水平，橙色表示低于该水平。白色表示零。",
-    )
-    return f"""<section><h2>{title}</h2><p>{explanation}</p>
+    title = "Agreement matrix · mean κ"
+    return f"""<section><h2>{title}</h2>
+<p>The outlined diagonal shows repeated runs of each model. Off-diagonal cells compare models. A dash means no comparison was reported.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="{title}">
 <table class="matrix"><thead><tr><th>κ</th>{columns}</tr></thead><tbody>{rows}</tbody></table>
-</div><small>{legend}</small></section>"""
+</div><small>Green indicates agreement above chance, orange below chance. White marks zero.</small></section>"""
 
 
-def render(stats, lang):
-    def tr(en, zh):
-        return zh if lang == "zh" else en
-
+def render(stats):
     groups = {
-        "within": tr("Within models · repeated runs", "模型内一致性 · 同一模型重复测量"),
-        "between": tr("Between models · same items", "模型间一致性 · 不同模型判断同一组样本"),
-        "reference": tr("Agreement with a reference", "与参照结果的一致性"),
+        "within": "Within models · repeated runs",
+        "between": "Between models · same items",
+        "reference": "Agreement with a reference",
     }
     records = stats["comparisons"]
     # Keep all whiskers visible, including those that extend past ±1.
@@ -129,7 +119,7 @@ def render(stats, lang):
         if r["right"]:
             names += " ↔ " + escape(r["right"])
         whisker = ""
-        spread = tr("SD missing", "缺 SD")
+        spread = "SD missing"
         if sd is not None:
             spread = f"± {number(sd)}"
             if sd:
@@ -152,9 +142,7 @@ def render(stats, lang):
             continue
         if kind == "reference":
             ref_toggle = (
-                '<input type="checkbox" id="ref" checked><label for="ref">'
-                + tr("Show reference", "显示参照结果")
-                + "</label>"
+                '<input type="checkbox" id="ref" checked><label for="ref">Show reference</label>'
             )
         plot += f'<div class="group {kind}"><h2>{label}</h2>{lines}</div>'
 
@@ -166,74 +154,47 @@ def render(stats, lang):
         for r in stats["contrasts"]
     )
     study = stats["study"]
-    context = tr("Archived study summaries", "归档研究汇总值")
+    context = "Archived study summaries"
     source = ""
     if stats["source"] == "SYNTHETIC":
-        context = tr(
-            "Synthetic example · Fictional values for testing the charts",
-            "合成示例 · 数据为检验图表而设定，未运行真实模型",
-        )
+        context = "Synthetic example · Fictional values for testing the charts"
     elif study:
         n, repeats = study["questions"], study["repetitions"]
-        context = tr(
-            f"Published question-answering study · {n} questions, {repeats} rounds · Simple prompts",
-            f"已发表问答研究 · 简化提示 · {n} 题，每题重复 {repeats} 次",
+        context = (
+            f"Published question-answering study · {n} questions, {repeats} rounds · Simple prompts"
         )
         doi = study["doi"]
         source = (
             f'<p>{study["citation"]} · <a href="https://doi.org/{doi}">DOI {doi}</a></p>'
             f"<p>{study['statistic']}</p>"
-        ) + tr(
-            "The two configurations used different platforms. The model-generated reference answers provide no independent validation.",
-            "两种模型的运行平台不同。参照答案也由模型生成，不能用作独立验证。",
+            "<p>The two configurations used different platforms. The model-generated "
+            "reference answers provide no independent validation.</p>"
         )
-    title = tr("Consensus and uncertainty", "一致性与不确定性")
+    title = "Consensus and uncertainty"
     return f"""<!doctype html>
-<html lang="{lang}"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} · DesignChord</title><style>{STYLE}</style></head>
 <body><main>
 <header>DESIGNCHORD &nbsp; / &nbsp; {stats["source"]}</header>
 <h1>{title}</h1><p>{context}</p>
-<small>{stats["models"]} {tr("models", "个模型配置")} ·
-{len(stats["contrasts"])}/{stats["possible_pairs"]} {tr("pairs reported", "组模型对有记录")} ·
-{stats["missing_sd"]} {tr("missing SDs", "条缺失标准差")}</small>
-{matrix(records, tr)}
-<section><h2>{tr("Reported agreement · κ", "一致性系数 · κ")}</h2>
-<input type="checkbox" id="sd" checked><label for="sd">{
-        tr("Show standard deviations", "显示标准差")
-    }</label>
+<small>{stats["models"]} models ·
+{len(stats["contrasts"])}/{stats["possible_pairs"]} pairs reported ·
+{stats["missing_sd"]} missing SDs</small>
+{matrix(records)}
+<section><h2>Reported agreement · κ</h2>
+<input type="checkbox" id="sd" checked><label for="sd">Show standard deviations</label>
 {ref_toggle}
 <div class="plot" style="--origin:{pct(0)}">{plot}
 <div class="axis"><div class="ticks">{axis}</div></div></div>
-<small>{
-        tr(
-            "Dots mark means. Whiskers show one reported standard deviation on either side. They are not confidence intervals.",
-            "圆点表示均值，横线表示均值上下各一个标准差。标准差反映离散程度，不代表置信区间。",
-        )
-    }</small>
-<p class="note">{
-        tr(
-            "κ equals 1 for perfect agreement and 0 for chance-level agreement. Agreement alone does not establish accuracy.",
-            "κ 为 1 表示完全一致，为 0 表示与偶然一致的预期相当。一致程度不能证明判断正确。",
-        )
-    }</p>
+<small>Dots mark means. Whiskers show one reported standard deviation on either side. They are not confidence intervals.</small>
+<p class="note">κ equals 1 for perfect agreement and 0 for chance-level agreement. Agreement alone does not establish accuracy.</p>
 </section>
-<section><h2>{tr("Within-model κ minus between-model κ", "模型内 κ 与模型间 κ 的差值")}</h2>
-<p>{
-        tr(
-            "Each column subtracts the pair’s κ from one model’s repeat κ. A positive difference means more agreement on repeats. Differences can range from −2 to 2.",
-            "左右两列分别用各自的模型内 κ 减去同一对模型的模型间 κ。正值表示模型自身的重复一致性更高，差值范围为 −2 到 2。",
-        )
-    }</p>
-<table><thead><tr><th scope="col">{tr("Left ↔ Right", "左侧模型 ↔ 右侧模型")}</th>
-<th scope="col">{tr("Left Δκ", "左侧 Δκ")}</th><th scope="col">{tr("Right Δκ", "右侧 Δκ")}</th>
+<section><h2>Within-model κ minus between-model κ</h2>
+<p>Each column subtracts the pair’s κ from one model’s repeat κ. A positive difference means more agreement on repeats. Differences can range from −2 to 2.</p>
+<table><thead><tr><th scope="col">Left ↔ Right</th>
+<th scope="col">Left Δκ</th><th scope="col">Right Δκ</th>
 </tr></thead><tbody>{rows}</tbody></table>
-<small>{
-        tr(
-            "Descriptive differences only. The reported SDs do not establish the uncertainty of paired differences.",
-            "差值仅用于描述。仅凭各项的标准差，无法确定配对差值的不确定性。",
-        )
-    }</small></section>
+<small>Descriptive differences only. The reported SDs do not establish the uncertainty of paired differences.</small></section>
 <footer>{source}<p>SHA-256 · {stats["input_sha256"]}</p></footer>
 </main></body></html>"""
