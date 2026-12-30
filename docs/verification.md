@@ -4,7 +4,19 @@
 
 The `verify` command assesses the completeness and numerical reproducibility of an archived analysis. It matches observations to a prespecified sampling plan, checks file integrity and recalculates the reported summaries. All calculations use existing records. No model inference or GPU access is required.
 
-The scope of the evidence matters. A numerical match establishes that the supplied observations reproduce a reported value under the specified aggregation rule. It cannot establish the accuracy of a prediction or the independence of the observations.
+A numerical match establishes that the supplied observations reproduce a reported value under the specified aggregation rule. It cannot establish the accuracy of a prediction or the independence of the observations.
+
+## What the benchmark checks cover
+
+| Check | Evidence provided |
+| --- | --- |
+| Final evaluation regression tests | Synthetic records exercise score calculations, group ranks, duplicate handling and workbook checks across the four mode labels. |
+| `designchord final verify` | Checks consistency of the saved final evaluation results. A workbook alone may omit repeated records needed to verify model summaries. |
+| Optional installed-model test | Exercises the ProteinMPNN and ESM-IF1 interfaces when the external software and test input are available. A skipped test provides no evidence of model execution. |
+
+These checks do not reproduce the [five-model benchmark](workflow.md#benchmark-coverage)
+from its original inputs. A passing release report therefore cannot establish
+that all 14 combinations ran successfully.
 
 ## Release validation
 

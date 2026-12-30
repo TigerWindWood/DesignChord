@@ -1,9 +1,12 @@
 # Final evaluation of four-mode benchmarks
 
 Step 005 recalculates scores from completed benchmark archives on a CPU.
-It checks the original component weights and scores, fills in missing core
-geometry from saved AlphaFold 3 (AF3) structures and writes a new results
-directory. The original archives stay intact. No model inference is required.
+The model names and design modes describe the [archived study](../../docs/workflow.md#benchmark-coverage).
+This step does not run sequence generation, AlphaFold 3 (AF3) or ProtTimbre.
+
+The evaluator checks the original component weights and scores, fills in
+missing core geometry from saved AF3 structures and writes a new results
+directory. The original archives stay intact.
 
 The protocol covers **single chains with 18 common core sites**. The
 sequence-conditioned plan supplies their identities for each reference.
@@ -13,9 +16,9 @@ properties and activity.
 
 ## Required archive
 
-Wait for the generation, AF3 and ProtTimbre summaries to finish for all four
-modes. A standard DesignChord `collect` report or an AF3 output directory alone
-lacks the original score components.
+The archive contains previously computed generation, AF3 and ProtTimbre
+summaries for all four modes. A standard DesignChord `collect` report or an
+AF3 output directory alone lacks the original score components.
 
 | Mode directory | Benchmark condition |
 | --- | --- |

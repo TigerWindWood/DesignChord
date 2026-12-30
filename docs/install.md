@@ -23,9 +23,11 @@ With an existing Python installation, a virtual environment is also sufficient. 
 
 ## Optional final evaluation
 
-The [four-mode benchmark evaluation](../designchord/benchmark_final_evaluation/README.md)
-uses pandas and openpyxl for spreadsheet export. Install the extra from the
-repository root in the CPU environment that will read the benchmark archive.
+The optional evaluation package adds pandas and openpyxl for spreadsheet
+support in the [archive evaluator](../designchord/benchmark_final_evaluation/README.md).
+It does not install additional design models or model weights. Install the
+extra from the repository root in the CPU environment that will read the
+benchmark archive.
 
 ```bash
 python -m pip install '.[evaluation]'
