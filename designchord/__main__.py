@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__
+from . import __version__, benchmark_final_evaluation
 from .doctor import diagnose
 
 
@@ -54,6 +54,23 @@ def parser():
     )
     strict_help = "Treat missing supporting material as an error"
     verify.add_argument("--strict-evidence", action="store_true", help=strict_help)
+    final = sub.add_parser(
+        "final",
+        help="Score or verify an archived four-mode benchmark (step 005)",
+        description=(
+            "Use completed single-chain benchmark archives with 18 shared sites. "
+            "The default result directory is final_evaluation."
+        ),
+    )
+    final.add_argument(
+        "action",
+        choices=benchmark_final_evaluation.PROGRAMS,
+        help="score locally (--check for preflight), submit a CPU job (--prepare-only writes "
+        "the job without submitting), or verify saved results",
+    )
+    final.add_argument(
+        "options", nargs=argparse.REMAINDER, help="Pass --help after the action for its options"
+    )
     assess = sub.add_parser(
         "assess", help="Compare archived, anonymous forecasts against experimental observations"
     )
@@ -190,6 +207,8 @@ def main(argv=None):
     cli = parser()
     args = cli.parse_args(argv)
     try:
+        if args.cmd == "final":
+            return benchmark_final_evaluation.run(args.action, args.options)
         if args.cmd == "composition":
             from .checks.composition import report
 

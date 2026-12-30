@@ -10,6 +10,9 @@ requires-python = ">=3.10"
 readme = "README.md"
 dependencies = ["numpy>=1.23", "gemmi>=0.6.6", "zstandard>=0.21"]
 
+[project.optional-dependencies]
+evaluation = ["pandas>=1.5", "openpyxl>=3.1"]
+
 [project.scripts]
 designchord = "designchord.__main__:main"
 
@@ -20,10 +23,11 @@ Issues = "https://github.com/TigerWindWood/DesignChord/issues"
 Citation = "https://github.com/TigerWindWood/DesignChord/blob/main/CITATION.cff"
 
 [tool.setuptools]
-packages = ["designchord", "designchord.checks"]
+packages = ["designchord", "designchord.checks", "designchord.benchmark_final_evaluation"]
 
 [tool.setuptools.package-data]
 "designchord.checks" = ["prosperi.tsv", "synthetic_agreement.tsv"]
+"designchord.benchmark_final_evaluation" = ["README.md"]
 
 [tool.ruff]
 line-length = 100

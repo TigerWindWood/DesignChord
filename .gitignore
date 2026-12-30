@@ -17,6 +17,11 @@ build/
 work/
 runs/
 demo-run/
+final_evaluation/
+reweighted_v4/
+final_evaluation_cpu.dsub
+final_evaluation_cpu.dsub.submit.json*
+Log/reweight_cpu/
 outputs/
 models/
 weights/
