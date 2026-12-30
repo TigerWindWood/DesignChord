@@ -315,6 +315,20 @@ def _matches_report(folder, products):
     )
 
 
+def _check_report_paths(root, base, source):
+    """Check resolved paths before opening the lock or writing any report files."""
+    for path in (
+        base,
+        base / "audits",
+        base / ".lock",
+        base / "definition.json",
+        base / "latest.json",
+    ):
+        resolved = path.resolve()
+        check(resolved.is_relative_to(root), f"Report path outside output directory: {path}")
+        check(not resolved.is_relative_to(source), "Write reports outside the input directory")
+
+
 def deliver(config, source, out, *, strict=False):
     raw_config = Path(config).read_bytes()
     with open_text(config, raw=raw_config) as stream:
@@ -350,12 +364,10 @@ def deliver(config, source, out, *, strict=False):
         "Missing task definition",
     )
     project, version = (slug(task[k], k) for k in ("id", "version"))
-    base = Path(out).resolve() / "report" / "verification" / project / version
+    root = Path(out).resolve()
+    base = root / "report" / "verification" / project / version
     src = Path(source).resolve()
-    check(
-        not (src.is_dir() and base.resolve().is_relative_to(src)),
-        "Write reports outside the input directory",
-    )
+    _check_report_paths(root, base, src)
     ev = Evidence()
     config_id = fingerprint(cfg)
     info = software()
