@@ -8,7 +8,7 @@ from pathlib import Path, PurePosixPath
 from zipfile import BadZipFile, ZipFile
 
 from .checks.table import open_text
-from .io import check, digest
+from .io import check, digest, digest_stream
 
 
 def parse_json(data):
@@ -127,14 +127,11 @@ class Bundle:
     def file_hash(self, name):
         try:
             with self.open(name) as handle:
-                h, size = hashlib.sha256(), 0
-                for block in iter(lambda: handle.read(1024 * 1024), b""):
-                    size += len(block)
-                    h.update(block)
+                size, checksum = digest_stream(handle)
         except (KeyError, FileNotFoundError):
             return None
-        self.remember(name, size, h.hexdigest())
-        return h.hexdigest()
+        self.remember(name, size, checksum)
+        return checksum
 
     def read(self, name):
         if name in self.cache:

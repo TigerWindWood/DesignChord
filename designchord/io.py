@@ -22,12 +22,20 @@ def fingerprint(obj):
     ).hexdigest()
 
 
-def digest(path):
+def digest_stream(handle):
+    """Count and hash the same bytes from a file or an open archive member."""
     h = hashlib.sha256()
+    size = 0
+    for block in iter(lambda: handle.read(1024 * 1024), b""):
+        h.update(block)
+        size += len(block)
+    return size, h.hexdigest()
+
+
+def digest(path):
     with Path(path).open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            h.update(block)
-    return h.hexdigest()
+        _, checksum = digest_stream(handle)
+    return checksum
 
 
 def read_json(path):
