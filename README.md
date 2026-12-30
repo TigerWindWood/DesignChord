@@ -1,14 +1,13 @@
 # DesignChord
 
-**Test and compare protein sequence generation models.**
+**A multi-model protein design workflow.**
 
-DesignChord can run external models on the same protein backbone or compare saved outputs. It tracks which model produced each sequence and keeps any reference structures linked to that record.
+DesignChord runs multiple sequence design models on a shared protein backbone.
+It tracks which models proposed each sequence, groups identical prediction
+inputs and compares predicted structures with the reference backbone. You can
+also start from saved sequences or structure predictions.
 
-- **How do the outputs differ?** Compare amino acid frequencies and sequence lengths across models.
-- **Which outputs recur across models?** Check for identical sequences under the same prediction conditions. Repeats with the same source label count once toward overlap.
-- **How closely do predicted structures match the reference?** When predictions are available, compare each one with its reference and report prediction confidence separately.
-
-[Installation](docs/install.md) · [Methods and configuration](docs/workflow.md) · [Example inputs](examples/) · [Reproducibility](docs/verification.md)
+[Quick start](#installation-and-example-analysis) · [Workflow](docs/workflow.md) · [Example inputs](examples/) · [Final evaluation](designchord/benchmark_final_evaluation/README.md) · [Reproducibility](docs/verification.md)
 
 ## Generated sequence composition
 
@@ -169,7 +168,7 @@ The [model settings](docs/workflow.md#model-settings) distinguish the number of 
 | [prepare.json](examples/prepare.json) | All distinct prediction inputs, the default selection |
 | [shared.json](examples/shared.json) | Inputs proposed by at least two methods, with all proposals retained in the provenance table |
 | [native.json](examples/native.json) | Existing protein-only AF3 inputs, including complexes |
-| [Model comparison](examples/generation.json) | Compare outputs from external sequence generation models |
+| [Multi-model design](examples/generation.json) | Run ProteinMPNN and ESM-IF1 on the same backbone |
 | [CPU test configuration](examples/generation_cpu.json) | [CPU integration test](docs/workflow.md#check-both-sequence-engines-on-a-cpu) for ProteinMPNN and ESM-IF1 |
 | [af3.json](examples/af3.json) | A local AF3 installation |
 
@@ -286,7 +285,7 @@ The default suite covers input parsing, provenance, hierarchical aggregation, st
 
 ## Scope and attribution
 
-DesignChord tests external sequence generation models on single-chain backbones. A backbone can come from a supplied structure or an external generator. The AF3 importer also accepts complexes containing unmodified protein chains. Model implementations, parameters, reference databases and site-specific configurations are distributed separately.
+DesignChord supports sequence design on single-chain backbones from supplied structures or external backbone generators. The AF3 importer also accepts complexes containing unmodified protein chains. Model implementations, parameters, reference databases and site-specific configurations are distributed separately.
 
 For the software citation, use GitHub’s **Cite this repository** menu or the
 [citation metadata](CITATION.cff). Include a [permanent source link](#link-to-the-exact-source-version)

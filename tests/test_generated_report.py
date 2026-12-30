@@ -32,7 +32,7 @@ class GeneratedReportTests(unittest.TestCase):
         self.assertEqual(summary["composition"]["source"], "SYNTHETIC")
         directory = self.root / "run" / "report"
         view = (directory / "index.html").read_text()
-        self.assertIn("Comparison of protein sequence generation models", view)
+        self.assertIn("Multi-model protein design report", view)
         self.assertIn("Synthetic demonstration data", view)
         self.assertIn("Source labels", view)
         self.assertIn('<html lang="en">', view)

@@ -1,8 +1,8 @@
-# Workflow and analytical methods
+# Multi-model protein design workflow
 
 [Overview](../README.md) · [Installation](install.md) · [Verification of archived results](verification.md)
 
-DesignChord tracks three kinds of records when comparing protein sequence generation models. A **proposal** records a sequence and its source. A **prediction input** specifies the molecular system and prediction context. A **sample** is a single predicted structure associated with one input, random seed and sample index. Several proposals can map to one input, and each input can yield several samples.
+DesignChord tracks three kinds of records throughout a protein design run. A **proposal** records a sequence and its source. A **prediction input** specifies the molecular system and prediction context. A **sample** is a single predicted structure associated with one input, random seed and sample index. Several proposals can map to one input, and each input can yield several samples.
 
 ## Input formats
 

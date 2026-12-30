@@ -1,4 +1,4 @@
-"""Adapters for testing external backbone and sequence generation models."""
+"""Adapters for external backbone and sequence design models."""
 
 from .io import check, command, fasta, fields, invoke, positive, resolve
 from .structure import one_chain

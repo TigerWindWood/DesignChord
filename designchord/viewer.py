@@ -78,7 +78,7 @@ def render(dest, rows, stats, plan):
     with writing(dest / "index.html") as f:
         f.write("""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DesignChord · Model comparison</title><style>
+<title>DesignChord · Multi-model protein design</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:#132f3c;font:15px/1.55 system-ui,sans-serif}
 main{max-width:1200px;margin:auto;padding:40px 4vw}header{display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;letter-spacing:-.6px}
@@ -98,7 +98,7 @@ aside{margin-top:28px;padding:14px;background:#fff2d8;color:#6f4000;border-radiu
             f.write(
                 "<aside>Synthetic demonstration data. These values illustrate the report format and have no biological interpretation.</aside>"
             )
-        f.write("<h1>Comparison of protein sequence generation models</h1>")
+        f.write("<h1>Multi-model protein design report</h1>")
         if rows and not demo:
             f.write(f"<p>{escape(sampling_summary(plan))}</p>")
         if not rows:

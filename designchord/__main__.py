@@ -13,7 +13,7 @@ from .doctor import diagnose
 def parser():
     p = argparse.ArgumentParser(
         prog="designchord",
-        description="Test and compare protein sequence generation models.",
+        description="A multi-model protein design workflow.",
     )
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True, title="Commands", metavar="COMMAND")
@@ -132,7 +132,7 @@ def parser():
         ("prepare", "Record sequence provenance and prepare structure prediction inputs"),
         ("worker", "Process one or more jobs from an existing run"),
         ("collect", "Check sample coverage and summarize structural predictions"),
-        ("run", "Compare model outputs with local structure prediction"),
+        ("run", "Run the protein design workflow with local structure prediction"),
     ):
         cmd = sub.add_parser(name, help=detail, description=detail + ".")
         cmd.add_argument("-o", "--out", required=True, type=Path, help="Run directory")
